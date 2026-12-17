@@ -1,0 +1,186 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: WarmRelay winter relief logistics prototype
+
+Parameters:
+  FrontendOrigins:
+    Type: CommaDelimitedList
+    Default: 'http://localhost:5173,http://127.0.0.1:5173'
+    Description: Exact browser origins permitted to call the API.
+
+Resources:
+  StateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+      Tags:
+        - Key: Project
+          Value: WarmRelay
+
+  DemoUsers:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub '${AWS::StackName}-users'
+      UserPoolTier: LITE
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      UsernameConfiguration:
+        CaseSensitive: false
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: admin_only
+            Priority: 1
+
+  DemoClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: WarmRelayBrowser
+      UserPoolId: !Ref DemoUsers
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 1
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+
+  CoordinatorGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: COORDINATOR
+      UserPoolId: !Ref DemoUsers
+
+  VolunteerGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: VOLUNTEER
+      UserPoolId: !Ref DemoUsers
+
+  DispatchApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      FailOnWarnings: true
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+      CorsConfiguration:
+        AllowOrigins: !Ref FrontendOrigins
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [Authorization, Content-Type, Idempotency-Key]
+        MaxAge: 600
+      Auth:
+        DefaultAuthorizer: CognitoJwt
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: '$request.header.Authorization'
+            JwtConfiguration:
+              issuer: !Sub 'https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${DemoUsers}'
+              audience:
+                - !Ref DemoClient
+
+  FunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-api'
+      RetentionInDays: 7
+
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: WarmRelayState
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: dynamodb:GetItem
+                Resource: !GetAtt StateTable.Arn
+              - Effect: Allow
+                Action: dynamodb:PutItem
+                Resource: !GetAtt StateTable.Arn
+                Condition:
+                  StringEquals:
+                    dynamodb:EnclosingOperation: TransactWriteItems
+        - PolicyName: WarmRelayLogs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-api:*'
+
+  DispatchFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: FunctionLogs
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-api'
+      CodeUri: backend/
+      Handler: warmrelay.api.handler
+      Runtime: python3.13
+      Architectures: [x86_64]
+      MemorySize: 256
+      Timeout: 15
+      Role: !GetAtt FunctionRole.Arn
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref StateTable
+      Events:
+        Board:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DispatchApi
+            Path: /v1/state
+            Method: GET
+            PayloadFormatVersion: '2.0'
+        Publish:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DispatchApi
+            Path: /v1/runs
+            Method: POST
+            PayloadFormatVersion: '2.0'
+        RunAction:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DispatchApi
+            Path: /v1/runs/{runId}/actions
+            Method: POST
+            PayloadFormatVersion: '2.0'
+
+Outputs:
+  ApiUrl:
+    Value: !Sub 'https://${DispatchApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+  UserPoolId:
+    Value: !Ref DemoUsers
+  UserPoolClientId:
+    Value: !Ref DemoClient
+  TableName:
+    Value: !Ref StateTable

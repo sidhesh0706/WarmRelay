@@ -1,0 +1,1 @@
+"""WarmRelay serverless application."""
