@@ -47,3 +47,18 @@ python -m scripts.check_live --credentials-file "$env:USERPROFILE\WarmRelay-priv
 The live check needs a freshly seeded scenario and uses three real Cognito sign-ins, a two-thread HTTP claim race, a replay, authorization failures, cancellation, and replacement delivery. Coordinate with any active demo users before resetting the scenario with `scripts.setup_demo --reset`. Reset rotates the scenario generation so old operation receipts cannot affect the fresh demo. User registration is administrator-only.
 
 For local browser integration use `http://localhost:5173` or `http://127.0.0.1:5173`; set the API base URL and Cognito public app settings in the frontend. Add the deployed frontend origin to the stack's `FrontendOrigins` parameter when hosting is ready.
+
+## Backend verification
+
+The first live test ran on December 17 against the `warmrelay-dev` stack in Mumbai. This is synthetic demonstration data, with all counts below observed from the deployed API or the initial fixture.
+
+| Scenario | Observed result |
+| --- | --- |
+| Priority policy vs first-come-first-served | 10 vs 0 urgent blankets allocated; each allocated 10 total. Estimated travel was 18 vs 7 minutes. |
+| Concurrent claim | One HTTP 200 and one HTTP 409 `ALREADY_CLAIMED`; exactly 10 reserved. |
+| Replay, reused key, stale version, non-owner | The original successful result replayed; the three invalid writes were rejected. |
+| Cancellation | Hub 10 available, 0 reserved; original shelter 10 unallocated, 0 incoming. |
+| Replacement | Second volunteer delivered 10 blankets; 0 incoming remained and all 16 original blankets were accounted for. |
+| AWS evidence | Seven committed DynamoDB receipts (two publications, two claims, cancellation, pickup, delivery) and a CloudWatch `ALREADY_CLAIMED` event. |
+
+The demo state was reset after this initial verification. The immutable operation receipts remain available as evidence. Frontend browser integration and the final recording are separate milestones.

@@ -6,7 +6,7 @@ from backend.warmrelay.api import handle
 from backend.warmrelay.domain import initial_state
 
 
-class TestRepository:
+class InMemoryRepository:
     def __init__(self):
         self.state = initial_state()
 
@@ -30,7 +30,7 @@ def event(method, path, username, groups, body=None):
 
 class HttpContractTests(unittest.TestCase):
     def setUp(self):
-        self.repo = TestRepository()
+        self.repo = InMemoryRepository()
 
     def call(self, method, path, username, groups, body=None):
         result = handle(event(method, path, username, groups, body), self.repo)

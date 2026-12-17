@@ -72,6 +72,30 @@ class DispatchTests(unittest.TestCase):
             apply_action(self.state, "run-02", "CLAIM", 1, "vol-02")
         self.assertEqual(error.exception.code, "INSUFFICIENT_STOCK_OR_DEMAND")
 
+    def test_claim_rejects_insufficient_demand_even_with_available_stock(self):
+        self.state["shelters"][0]["unallocated"] = 9
+        with self.assertRaises(ApiError) as error:
+            apply_action(self.state, "run-01", "CLAIM", 1, "vol-01")
+        self.assertEqual(error.exception.code, "INSUFFICIENT_STOCK_OR_DEMAND")
+        self.assertEqual((self.state["hubs"][0]["available"], self.state["hubs"][0]["reserved"]), (10, 0))
+
+    def test_cancel_releases_stock_even_if_no_destination_is_feasible_now(self):
+        apply_action(self.state, "run-01", "CLAIM", 1, "vol-01")
+        for shelter in self.state["shelters"]:
+            shelter["intakeCutoffAt"] = "2026-12-17T02:31:00Z"
+        apply_action(self.state, "run-01", "CANCEL", 2, "vol-01")
+        self.assertEqual((self.state["hubs"][0]["available"], self.state["hubs"][0]["reserved"]), (10, 0))
+        self.assertEqual((self.state["shelters"][0]["unallocated"], self.state["shelters"][0]["incoming"]), (10, 0))
+        self.assertIsNone(recommend(self.state))
+
+    def test_cancel_after_pickup_is_rejected_without_recreating_hub_stock(self):
+        apply_action(self.state, "run-01", "CLAIM", 1, "vol-01")
+        apply_action(self.state, "run-01", "PICK_UP", 2, "vol-01")
+        with self.assertRaises(ApiError) as error:
+            apply_action(self.state, "run-01", "CANCEL", 3, "vol-01")
+        self.assertEqual(error.exception.code, "INVALID_TRANSITION")
+        self.assertEqual((self.state["hubs"][0]["available"], self.state["hubs"][0]["reserved"]), (0, 0))
+
 
 if __name__ == "__main__":
     unittest.main()
