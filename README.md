@@ -52,6 +52,10 @@ For local browser integration use `http://localhost:5173` or `http://127.0.0.1:5
 
 ## Backend verification
 
+PR #1 allocation and concurrency improvements were deployed and verified on AWS on December 17. The authenticated suite observed duplicate publication and volunteer claim conflicts, concurrent idempotent replay, cancellation/pickup contention, two-hub deadline-aware allocation, stale-ETA rejection, and 12 matching DynamoDB receipts across the two write fixtures. The demo was restored to its initial state. See the [live AWS verification record and reproducible runner](docs/backend-intelligence.md#pr-1-review-and-live-aws-verification). The 900 repeated local transaction tests used a synchronized test double.
+
+### Original deployment verification
+
 The first live test ran on December 17 against the `warmrelay-dev` stack in Mumbai. This is synthetic demonstration data, with all counts below observed from the deployed API or the initial fixture.
 
 | Scenario | Observed result |

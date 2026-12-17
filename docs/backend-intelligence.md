@@ -38,10 +38,46 @@ In the East cutoff case, East closes in nine minutes. Hub 2 can reach North in 1
 4. A receipt belongs to the scenario generation, authenticated actor and UUID. A matching operation and canonical body replays the original status and response, even after later actions. Different input gets 409 IDEMPOTENCY_KEY_REUSED. A transport failure can leave the outcome uncertain. Retry with the same key and payload, then refresh state. Failed domain checks create no receipt.
 5. Cancellation before pickup releases both counters once. The next recommendation can change destinations or become null. The coordinator publishes a replacement explicitly. Pickup removes reserved stock, and delivery moves incoming to delivered. Conservation checks count available, reserved, in-transit and delivered blankets exactly once.
 
-The offline transaction tests use real handler, repository and SDK serialization code with a locked table double. A barrier forces two independent requests to attempt the same revision. These tests exercise application behavior and simulate AWS failure responses. Live results in the README refer to the original deployment.
+The offline transaction tests use real handler, repository and SDK serialization code with a locked table double. A barrier forces two independent requests to attempt the same revision. These tests exercise application behavior and simulate AWS failure responses. The 900 repeated transaction test executions used this local double. The live AWS results below are a separate verification.
 
 ## Limits
 
 The clock and routes are synthetic. API v1 cannot edit either. If an operator changes a route ETA outside the API, the old OPEN offer becomes unclaimable and still blocks duplicate publication on that pair. Coordinate a demo reset for such fixture changes. A publish body carries only the pair, so the server cannot distinguish two identical valid suggestions separated by a reset. Refresh clients after resets and discard pending requests.
 
 Every write contends on one snapshot. Run history must stay within the [DynamoDB item size limit](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Constraints.html). Receipts are separate and persist across resets. This design is scoped to a bounded demo.
+
+
+## PR #1 review and live AWS verification
+
+On December 17, 2026, PR #1 was reviewed and merged at commit `43f499e10e7808a95b7502d0c1b5295f164a5d4c`. The review checked the policy ranking and capacity accounting, the exact initial API fixture, state-transition ownership and version rules, the two conditional DynamoDB writes, actor/generation-scoped receipt keys, input validation, JWT role handling, and the existing least-privilege Lambda role. No blocking defect was found. All 36 local tests passed, including comparison against independent exhaustive assignments across 256 route/stock configurations. SAM lint and build passed.
+
+The merged code was deployed to `warmrelay-dev` in `ap-south-1`. CloudFormation finished at `UPDATE_COMPLETE`. All stack outputs (API URL, user pool, public app client and table identifier) matched the pre-deployment values. CORS origins were carried forward. No resources were replaced.
+
+The authenticated live check used three existing Cognito users, the deployed HTTP API, and strongly consistent reads and scans of the actual DynamoDB table. It ran three isolated synthetic fixture generations on December 17 around 09:50–09:52 IST. A separate operator query confirmed the final state and CloudWatch counts. The test runner exited successfully.
+
+| Live AWS test | Observed result |
+| --- | --- |
+| Authentication and authorization | All three users signed in with Cognito. Missing bearer, invalid bearer, and genuine ID token each returned 401. Role-specific boards matched the contract. Cross-role writes and non-owner cancellation returned 403. Local browser CORS preflight accepted Authorization, Content-Type and Idempotency-Key. |
+| Initial allocation | Full response matched the documented v1 coordinator fixture. Priority allocated 10 urgent blankets at 18 minutes versus FCFS 0 urgent at 7 minutes. Both allocated 10 total. A different offered pair returned 409 RECOMMENDATION_STALE. |
+| Duplicate publication | Two concurrent distinct UUIDs returned 201 and 409 RECOMMENDATION_STALE. A sequential duplicate was also rejected. Exactly one OPEN offer existed, with 10 available and 0 reserved. |
+| Claim contention | Two independent volunteer access tokens submitted the same UUID concurrently. One returned 200, the other 409 ALREADY_CLAIMED. One assignee, 10 reserved, and 10 incoming were recorded. The losing volunteer could no longer see the run. |
+| Idempotency | Replays preserved the original status and full response. A reused key with changed input returned 409 IDEMPOTENCY_KEY_REUSED. Two concurrent replacement publications using the same UUID returned identical 201 responses for a single run. Replaying the first cancellation after the replacement claim left the replacement intact. |
+| Cancellation and recovery | Cancellation restored 10 available and 10 unallocated. A replacement was recommended, claimed by the other volunteer, picked up and delivered. Post-pickup cancellation returned 409 INVALID_TRANSITION. Final incoming was 0 and delivered was 10. |
+| Constrained routes | With 10 blankets at each hub and East closing in nine minutes, the deployed planner recommended North via hub 1 (18 minutes), then East via hub 2 (8 minutes). Both simultaneous claims returned 200, with 20 reserved and 20 incoming. |
+| Cancellation versus pickup | In the constrained fixture, concurrent requests on the same run/version returned 200 and 409 STALE_VERSION. Pickup won (IN_TRANSIT). Counters and ownership remained consistent. |
+| Obsolete offer | A maintenance fixture with a legacy OPEN offer and changed ETA was invisible to volunteers. Claim returned 409 RECOMMENDATION_STALE. Full DynamoDB state was unchanged, with revision 0 and zero receipts. |
+| DynamoDB and conservation | Baseline committed exactly seven receipts with revisions 1 through 7, and conserved all 16 blankets. The constrained fixture committed exactly five receipts with revisions 1 through 5, conserving all 20 blankets. Each receipt matched the expected actor, operation, request fingerprint, HTTP status and payload. Audit also checked every shelter's demand and every hub's reservations against the runs, including in-transit stock. |
+
+CloudWatch independently recorded four RECOMMENDATION_STALE, one ALREADY_CLAIMED, two STALE_VERSION, one IDEMPOTENCY_KEY_REUSED, three FORBIDDEN, one INVALID_TRANSITION and one UNAUTHENTICATED application log events. Gateway-rejected tokens can be rejected before Lambda and therefore do not appear in its logs.
+
+The real parallel HTTP tests establish externally visible outcomes and observed stored receipts. They do not force both Lambda invocations to read the same snapshot revision. The local synchronized tests provide that controlled interleaving and simulate transport failures, conflict exhaustion and generation changes.
+
+After testing, the operator restored the initial scenario with a fresh generation and revision 0, zero runs, 16 available blankets, zero reserved/incoming/delivered, and original unmet demand. A fresh authenticated GET and an independent DynamoDB read both verified the reset. The 12 committed receipts from the two write fixtures remain in the table for audit. The three demo account passwords were preserved.
+
+To reproduce during coordinated maintenance, start with a clean demo and use the private credentials file outside the repository:
+
+```powershell
+python -m scripts.check_intelligence_live --profile warmrelay --region ap-south-1 --stack warmrelay-dev --credentials-file "C:\path\to\private\demo-accounts.json"
+```
+
+The script installs controlled fixtures in the existing fictional scenario, exercises the public API, and restores the initial fixture in its cleanup block. No live user or volunteer data should be present.
