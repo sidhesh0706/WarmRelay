@@ -115,6 +115,7 @@ export const operationLabels: Record<OperationKind, string> = {
 }
 
 const errorMessages: Record<string, string> = {
+  INVALID_RESPONSE: 'WarmRelay returned unexpected data. Try refreshing the board.',
   INVALID_REQUEST: 'This request could not be accepted. Refresh the board before trying again.',
   ALREADY_CLAIMED: 'Another volunteer claimed this delivery first.',
   STALE_VERSION: 'This delivery changed while you were viewing it.',

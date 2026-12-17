@@ -79,17 +79,23 @@ export function Volunteer({ board, busy, pending, disabled, submit }: DashboardP
       onAction={action => submit(actionOperation(run, action))} />)}
   </div>
 
-  return <>
-    <div className="volunteer-strip"><strong>{offers.length} available</strong><span>{active.length} active</span><span>{history.filter(run => run.status === 'DELIVERED').length} delivered</span></div>
-    <section id="active" className={'dashboard-section ' + (!active.length && offers.length ? 'deferred' : '')} aria-labelledby="active-title">
+  const activeSection = (
+    <section id="active" className="dashboard-section" aria-labelledby="active-title">
       <SectionTitle id="active-title" title="Your active deliveries" />
       {active.length ? cards(active) : <Empty>Claim an available offer to start a delivery.</Empty>}
     </section>
+  )
+  const offersSection = (
     <section id="offers" className="dashboard-section" aria-labelledby="offers-title">
       <SectionTitle id="offers-title" title="Available offers" />
       {offers.length ? cards(offers) : <Empty>No offers are currently available. Check back after a coordinator publishes one.</Empty>}
     </section>
-    <section id="history" className="dashboard-section history" aria-labelledby="history-title">
+  )
+
+  return <>
+    <div className="volunteer-strip"><strong>{offers.length} available</strong><span>{active.length} active</span><span>{history.filter(run => run.status === 'DELIVERED').length} delivered</span></div>
+    {!active.length && offers.length ? <>{offersSection}{activeSection}</> : <>{activeSection}{offersSection}</>}
+    <section id="history" className="dashboard-section" aria-labelledby="history-title">
       <SectionTitle id="history-title" title="Your delivery history" />
       {history.length ? cards(history) : <Empty>Completed and cancelled runs will appear here.</Empty>}
     </section>

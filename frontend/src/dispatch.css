@@ -18,7 +18,6 @@ input[type=radio],input[type=checkbox],.auto-refresh { cursor: pointer; }
 .story-event { color: var(--amber); font-weight: 650; font-size: .9rem; }
 .story-content h1 { font-size: clamp(3rem, 5.45vw, 6rem); line-height: 1.04; margin: 17px 0; letter-spacing: -.06em; }
 .story-description { max-width: 385px; font-size: 1.08rem; color: #ebf3ff; line-height: 1.55; }
-.mobile-brand { display: none; }
 .sign-in-content { width: min(100%, 414px); }
 .sign-in-panel { display:grid; place-items:center; padding:40px clamp(30px,5vw,84px); background: #fbfaf6; }
 .sign-in-content h2 { font-size: clamp(1.7rem, 2.45vw, 2.45rem); margin-bottom: 10px; }
@@ -53,7 +52,7 @@ input[type=radio],input[type=checkbox],.auto-refresh { cursor: pointer; }
 .auto-refresh input:checked { background: #17685b; }
 .auto-refresh input::after { content:''; display:block; width:13px; height:13px; border-radius:50%; background:white; transition: transform .2s; }
 .auto-refresh input:checked::after { transform:translateX(13px); }
-.fixture-banner { order: 8; background: transparent; padding: 10px 0; border: 0; border-radius: 0; border-top: 1px solid var(--line); }
+.fixture-banner { background: transparent; padding: 10px 0; border: 0; border-radius: 0; border-top: 1px solid var(--line); }
 .feedback { position: sticky; top: 8px; z-index: 4; box-shadow: 0 6px 20px #13253812; animation: appear .25s ease-out; }
 .feedback:has(+ .feedback) { position: static; }
 .command {
@@ -136,8 +135,6 @@ input[type=radio],input[type=checkbox],.auto-refresh { cursor: pointer; }
 .resource-row dd { font-size: 1rem; }
 .stock-line { background:#edece8; height:8px; border-radius: 6px; }
 .stock-line span { display:block; background:#27685f; height:100%; border-radius: inherit; transition: width .5s; }
-.deferred { order:1; }
-.history { order:2; }
 .run-card { gap:20px; padding:22px; animation: appear .3s; }
 .run-grid:has(> :only-child) { grid-template-columns: 1fr; }
 .run-top .status,.priority { padding:6px 10px; font-size:.8rem; }

@@ -96,7 +96,6 @@ function Workspace({ relay, onLogout, onExpired }: {
       </div>
     </header>
     <div className="workspace">
-
       <main className={board ? 'dashboard' : 'dashboard dashboard-loading'} id="overview" tabIndex={-1}>
         <div className="dashboard-header">
           <div><h1>{board ? coordinator ? 'Coordinator dashboard' : 'Volunteer dashboard' : 'Connecting to WarmRelay'}</h1>
@@ -111,17 +110,6 @@ function Workspace({ relay, onLogout, onExpired }: {
             <label className="auto-refresh"><input type="checkbox" checked={controller.autoRefresh} onChange={event => controller.setAutoRefresh(event.target.checked)} /> Auto refresh</label>
           </div>}
         </div>
-        {fixture && <div className="fixture-banner">
-          <span>Local fixture · shared across tabs</span>
-          {relay.resetFixture && board && <button type="button" className="button button-quiet" disabled={disabled} onClick={() => setConfirmReset(value => !value)}>
-            <RotateCcw size={15} aria-hidden="true" /> Reset fixture
-          </button>}
-          {confirmReset && <div className="confirmation">
-            <p>Restore the initial local inventory and clear fixture run history for all tabs in this browser profile?</p>
-            <button type="button" className="button button-danger" disabled={disabled} onClick={() => { setConfirmReset(false); void controller.resetFixture() }}>Confirm fixture reset</button>
-            <button type="button" className="button button-quiet" onClick={() => setConfirmReset(false)}>Keep fixture</button>
-          </div>}
-        </div>}
         {notice && <Feedback notice={notice} dismiss={controller.dismissNotice} />}
         {pending && !busy && <div className="feedback warning" role="status">
           <CircleAlert size={19} aria-hidden="true" />
@@ -136,6 +124,17 @@ function Workspace({ relay, onLogout, onExpired }: {
         {board && (coordinator
           ? <Coordinator fixture={fixture} board={board} busy={busy} pending={pending} disabled={disabled} submit={operation => void controller.submit(operation)} />
           : <Volunteer board={board} busy={busy} pending={pending} disabled={disabled} submit={operation => void controller.submit(operation)} />)}
+        {fixture && <div className="fixture-banner">
+          <span>Local fixture · shared across tabs</span>
+          {relay.resetFixture && board && <button type="button" className="button button-quiet" disabled={disabled} onClick={() => setConfirmReset(value => !value)}>
+            <RotateCcw size={15} aria-hidden="true" /> Reset fixture
+          </button>}
+          {confirmReset && <div className="confirmation">
+            <p>Restore the initial local inventory and clear fixture run history for all tabs in this browser profile?</p>
+            <button type="button" className="button button-danger" disabled={disabled} onClick={() => { setConfirmReset(false); void controller.resetFixture() }}>Confirm fixture reset</button>
+            <button type="button" className="button button-quiet" onClick={() => setConfirmReset(false)}>Keep fixture</button>
+          </div>}
+        </div>}
       </main>
     </div>
   </div>

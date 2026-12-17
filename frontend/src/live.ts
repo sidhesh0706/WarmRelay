@@ -2,8 +2,9 @@ import { Amplify } from 'aws-amplify'
 import { fetchAuthSession, signIn, signOut } from 'aws-amplify/auth'
 import { cognitoUserPoolsTokenProvider } from 'aws-amplify/auth/cognito'
 import { sessionStorage as amplifySessionStorage } from 'aws-amplify/utils'
+import { isBoard, isRun } from './contract'
 import { RelayError } from './relay'
-import type { Board, Operation, Relay } from './relay'
+import type { Operation, Relay } from './relay'
 
 const userPoolId = import.meta.env.VITE_COGNITO_USER_POOL_ID?.trim()
 const userPoolClientId = import.meta.env.VITE_COGNITO_USER_POOL_CLIENT_ID?.trim()
@@ -137,24 +138,15 @@ async function request(path: string, signal: AbortSignal, operation?: Operation)
   return payload
 }
 
-function isBoard(payload: unknown): payload is Board {
-  if (!payload || typeof payload !== 'object') return false
-  const board = payload as Partial<Board>
-  return typeof board.viewer?.userId === 'string'
-    && (board.viewer.role === 'COORDINATOR' || board.viewer.role === 'VOLUNTEER')
-    && Array.isArray(board.hubs) && Array.isArray(board.shelters) && Array.isArray(board.runs)
-    && Object.hasOwn(board, 'recommendation') && Object.hasOwn(board, 'comparison')
-}
-
 export const liveRelay: Relay = {
   source: 'live',
   async getState(signal) {
     const board = await request('/v1/state', signal)
-    if (!isBoard(board)) throw new RelayError(0)
+    if (!isBoard(board)) throw new RelayError(0, 'INVALID_RESPONSE')
     return { board, scope: `${baseUrl}|${userPoolId}` }
   },
   async send(operation, _scope, signal) {
     const response = await request(operation.path, signal, operation)
-    if (!response || typeof (response as { run?: { id?: unknown } }).run?.id !== 'string') throw new RelayError(0)
+    if (!response || !isRun((response as { run?: unknown }).run)) throw new RelayError(0, 'INVALID_RESPONSE')
   },
 }

@@ -1,5 +1,5 @@
 import { ArrowRight, Check, Cloud, FlaskConical, LoaderCircle } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { fixtureAccounts } from './fixture'
 import type { FixtureAccount } from './fixture'
@@ -18,6 +18,11 @@ export function SignIn({ message, onLive, onFixture }: SignInProps) {
   const [account, setAccount] = useState<FixtureAccount>('coord-01')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const passwordInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (error && !busy && !fixture) passwordInput.current?.focus()
+  }, [busy, error, fixture])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -37,11 +42,7 @@ export function SignIn({ message, onLive, onFixture }: SignInProps) {
       onLive()
     } catch (failure) {
       setError(describeSignInError(failure))
-      const passwordField = form.elements.namedItem('password')
-      if (passwordField instanceof HTMLInputElement) {
-        passwordField.value = ''
-        passwordField.focus()
-      }
+      if (passwordInput.current) passwordInput.current.value = ''
     } finally {
       setBusy(false)
     }
@@ -60,7 +61,6 @@ export function SignIn({ message, onLive, onFixture }: SignInProps) {
 
     <section className="sign-in-panel" aria-labelledby="sign-in-title">
       <div className="sign-in-content">
-        <div className="mobile-brand"><Brand /></div>
         <h2 id="sign-in-title">{fixture ? 'Open a local fixture' : 'Sign in to WarmRelay'}</h2>
         <p className="intro">{fixture ? 'Practice with a synthetic scenario shared by tabs in this browser profile.' : 'Use your team account to coordinate or deliver blankets.'}</p>
         <div className="segmented mode-picker" role="group" aria-label="Sign-in mode">
@@ -82,8 +82,8 @@ export function SignIn({ message, onLive, onFixture }: SignInProps) {
           <p className="signin-footnote"><FlaskConical size={16} aria-hidden="true" /> Fixture activity stays in this browser profile.</p>
         </form> : <form className="sign-in-form" onSubmit={submit}>
           {!liveConfigured && <p className="form-message">Add the public AWS configuration from <code>.env.example</code> to <code>.env.local</code> and restart Vite.</p>}
-          <label className="input-label">Username<input autoComplete="username" name="username" required spellCheck={false} autoCapitalize="none" placeholder="Enter your demo username" disabled={busy || !liveConfigured} /></label>
-          <label className="input-label">Password<input autoComplete="current-password" name="password" type="password" required placeholder="Enter your password" disabled={busy || !liveConfigured} /></label>
+          <label className="input-label">Username<input autoComplete="username" name="username" required spellCheck={false} autoCapitalize="none" disabled={busy || !liveConfigured} /></label>
+          <label className="input-label">Password<input ref={passwordInput} autoComplete="current-password" name="password" type="password" required disabled={busy || !liveConfigured} /></label>
           <button type="submit" className="button button-primary sign-in-submit" disabled={busy || !liveConfigured}>
             {busy ? 'Signing in…' : 'Sign in'} {busy ? <LoaderCircle className="spinner" size={18} aria-hidden="true" /> : <ArrowRight size={18} aria-hidden="true" />}
           </button>
