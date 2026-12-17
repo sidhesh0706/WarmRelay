@@ -27,7 +27,7 @@ Initial coordinator fixture:
 }
 ```
 
-Coordinator sees all scenario hubs, shelters, and runs. `recommendation` is null without a feasible run. Hide publication if an OPEN run already exists for the suggested pair. Volunteers get the same keys, with empty hubs/shelters, null recommendation/comparison, and only open offers plus their own runs. Viewer IDs are derived from the authenticated actor. The comparison uses the same initial fixture for both policies. Market Shelter requested first, and CRITICAL/HIGH count as urgent.
+Coordinator sees all scenario hubs, shelters, and runs. `recommendation` is null without a feasible run. An OPEN offer uses planning capacity; the server excludes duplicate pairs from recommendations, and publishing a stale or duplicate pair returns 409. Publish leaves physical inventory unchanged until claim. Volunteers get the same keys, with empty hubs/shelters, null recommendation/comparison, and only claimable OPEN offers plus their own runs. Viewer IDs are derived from the authenticated actor. The comparison uses the same initial fixture for both policies. Market Shelter requested first, and CRITICAL/HIGH count as urgent.
 
 ## POST /v1/runs (201)
 
@@ -66,6 +66,10 @@ A claim on an offer already claimed by another volunteer returns `409 ALREADY_CL
 - 403 FORBIDDEN
 - 404 RUN_NOT_FOUND
 - 409 ALREADY_CLAIMED, STALE_VERSION, INVALID_TRANSITION, INSUFFICIENT_STOCK_OR_DEMAND, RECOMMENDATION_STALE, IDEMPOTENCY_KEY_REUSED
-- 5xx/network error: retry uncertain mutation with the same operation key and body. Gateway auth errors may have a native response body.
+- 429 gateway throttling (native gateway response); retry with bounded backoff using the same key and body.
+- 500 INTERNAL_ERROR or 503 SERVICE_UNAVAILABLE; retry uncertain mutations using the same operation key and body. Gateway errors may have a native response body or no application error code.
+- Network/timeout errors may leave a write outcome uncertain. Retain the exact body and UUID until the outcome is established. New actions use new keys.
+
+For public deployment configuration, Cognito session handling, role visibility, endpoint payloads and complete frontend error/retry guidance, see [frontend handover](frontend-handover.md). Only Cognito access tokens are accepted; ID tokens return 401.
 
 Refresh state after a successful mutation or conflict. Acceptance sequence: publish → two volunteers contend → one succeeds and one gets 409 → winner cancels → 10 available, 0 reserved, 10 unallocated and 0 incoming for the affected hub/shelter → publish replacement → second volunteer claims, picks up and delivers → shelter 0 incoming, 10 delivered.
