@@ -8,11 +8,12 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
-from botocore.exceptions import ClientError
+from botocore.exceptions import ClientError, ConnectionError, HTTPClientError
 
 from .domain import ApiError, initial_state
 
 STATE_KEY = "DEMO#STATE"
+MAX_ATTEMPTS = 7
 SERIALIZER = TypeSerializer()
 DESERIALIZER = TypeDeserializer()
 
@@ -28,6 +29,17 @@ def deserialize(item):
 def fingerprint(value):
     canonical = json.dumps(value, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def retryable_conflict(error):
+    code = error.response["Error"]["Code"]
+    if code != "TransactionCanceledException":
+        return code == "TransactionConflictException"
+    # Some responses omit cancellation details. Preserve bounded retries there,
+    # but never treat a known validation failure as a competing writer.
+    reasons = {r.get("Code") for r in error.response.get("CancellationReasons", [])}
+    return reasons <= {None, "None", "ConditionalCheckFailed", "TransactionConflict",
+                       "ThrottlingError", "ProvisionedThroughputExceeded"}
 
 
 class Repository:
@@ -58,9 +70,16 @@ class Repository:
         return self.state_item()["state"]
 
     def mutate(self, actor, key, operation, body, transition):
+        try:
+            return self._commit(actor, key, operation, body, transition)
+        except (ConnectionError, HTTPClientError) as error:
+            # A timeout can occur after commit. Only a same-key retry is safe.
+            raise ApiError(503, "SERVICE_UNAVAILABLE", "Retry using the same operation key.") from error
+
+    def _commit(self, actor, key, operation, body, transition):
         request_hash = fingerprint({"operation": operation, "body": body})
         generation = None
-        for attempt in range(7):
+        for attempt in range(MAX_ATTEMPTS):
             item = self.state_item()
             if generation is None:
                 generation = item["generation"]
@@ -98,8 +117,10 @@ class Repository:
                 ])
                 return status, payload
             except ClientError as error:
-                if error.response["Error"]["Code"] not in ("TransactionCanceledException", "TransactionConflictException"):
+                if not retryable_conflict(error):
                     raise
+                if attempt + 1 == MAX_ATTEMPTS:
+                    break
                 time.sleep(min(0.02 * (2 ** attempt), 0.4) + random.uniform(0, 0.03))
 
         raise ApiError(503, "SERVICE_UNAVAILABLE", "The dispatch service is busy. Retry using the same operation key.")

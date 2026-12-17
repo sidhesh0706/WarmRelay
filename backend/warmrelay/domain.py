@@ -1,6 +1,9 @@
 """Allocation and dispatch rules for the bounded winter relief scenario."""
 
-from datetime import datetime, timedelta
+from datetime import datetime
+from decimal import Decimal
+from functools import cache
+from typing import NamedTuple
 
 BUNDLE_SIZE = 10
 PRIORITY = {"CRITICAL": 0, "HIGH": 1, "STANDARD": 2}
@@ -39,51 +42,121 @@ def initial_state():
     }
 
 
-def recommend(state, *, now=None, first_come=False):
-    now = now or datetime.fromisoformat(state["scenarioTime"])
-    candidates = []
-    for hub in state["hubs"]:
-        if hub["available"] < BUNDLE_SIZE:
-            continue
-        for shelter in state["shelters"]:
-            minutes = TRAVEL_MINUTES.get(hub["id"], {}).get(shelter["id"])
-            if minutes is None or shelter["unallocated"] < BUNDLE_SIZE:
-                continue
-            cutoff = datetime.fromisoformat(shelter["intakeCutoffAt"])
-            if now + timedelta(minutes=minutes) > cutoff:
-                continue
-            if first_come:
-                rank = (REQUEST_ORDER[shelter["id"]], minutes, shelter["id"], hub["id"])
-            else:
-                rank = (PRIORITY[shelter["priority"]], cutoff, minutes, shelter["id"], hub["id"])
-            candidates.append((rank, hub, shelter, minutes))
-    if not candidates:
+def route_minutes(state, hub_id, shelter, now):
+    routes = state.get("travelMinutes", TRAVEL_MINUTES)
+    minutes = routes.get(hub_id, {}).get(shelter["id"])
+    if (isinstance(minutes, bool) or not isinstance(minutes, (int, Decimal))
+            or minutes <= 0 or minutes != int(minutes)):
         return None
-
-    _, hub, shelter, minutes = min(candidates, key=lambda candidate: candidate[0])
-    if first_come:
-        reason = f"{shelter['name']} has the earliest feasible request."
-    else:
-        reason = f"{shelter['name']} has the highest urgency among feasible destinations."
-    return {
-        "hubId": hub["id"], "shelterId": shelter["id"], "quantity": BUNDLE_SIZE,
-        "estimatedMinutes": minutes, "reason": reason,
-    }
+    cutoff = datetime.fromisoformat(shelter["intakeCutoffAt"])
+    return int(minutes) if (cutoff - now).total_seconds() >= minutes * 60 else None
 
 
-def comparison():
-    state = initial_state()
+class OfferCapacity(NamedTuple):
+    stock: dict
+    demand: dict
+    open_pairs: set
+    claimable: set
+
+
+def offer_capacity(state, now):
+    """Account for open offers in publication order without moving physical stock."""
+    stock = {h["id"]: h["available"] for h in state["hubs"]}
+    demand = {s["id"]: s["unallocated"] for s in state["shelters"]}
+    shelters = {s["id"]: s for s in state["shelters"]}
+    pairs, valid = set(), set()
+    for run in state["runs"]:
+        if run["status"] != "OPEN":
+            continue
+        h, s = run["hub"]["id"], run["shelter"]["id"]
+        if (h, s) in pairs:
+            continue
+        pairs.add((h, s))
+        if (run["quantity"] != BUNDLE_SIZE or stock.get(h, 0) < BUNDLE_SIZE
+                or demand.get(s, 0) < BUNDLE_SIZE
+                or route_minutes(state, h, shelters[s], now) != run["estimatedMinutes"]):
+            continue
+        stock[h] -= BUNDLE_SIZE
+        demand[s] -= BUNDLE_SIZE
+        valid.add(run["id"])
+    return OfferCapacity(stock, demand, pairs, valid)
+
+
+def allocation_plan(state, *, now=None, first_come=False):
+    """Return one parallel dispatch batch, with at most one open offer per pair."""
+    if now is None:
+        now = datetime.fromisoformat(state["scenarioTime"])
+    stock, demand, pairs, _ = offer_capacity(state, now)
+    candidates = []
+    for shelter in state["shelters"]:
+        sid = shelter["id"]
+        if demand[sid] < BUNDLE_SIZE:
+            continue
+        if first_come:
+            tier = (state.get("requestOrder", REQUEST_ORDER).get(sid, float("inf")), sid)
+        else:
+            tier = (PRIORITY[shelter["priority"]], datetime.fromisoformat(shelter["intakeCutoffAt"]))
+        for hid in stock:
+            if stock[hid] < BUNDLE_SIZE or (hid, sid) in pairs:
+                continue
+            minutes = route_minutes(state, hid, shelter, now)
+            if minutes is not None:
+                candidates.append((tier, minutes, sid, hid))
+    candidates.sort()
+
+    # For each feasible edge, compare taking it with skipping it. Memoize only
+    # within this small snapshot. Earlier tiers dominate all later tiers.
+    hubs, shelters = sorted(stock), sorted(demand)
+    tiers = sorted({edge[0] for edge in candidates})
+
+    @cache
+    def solve(i, supply, needs):
+        if i == len(candidates):
+            return (0,) * len(tiers), 0, ()
+        tier, minutes, sid, hid = candidates[i]
+        h, s = hubs.index(hid), shelters.index(sid)
+        if not supply[h] or not needs[s]:
+            return solve(i + 1, supply, needs)
+        left, unmet = list(supply), list(needs)
+        left[h] -= 1
+        unmet[s] -= 1
+        counts, cost, edges = solve(i + 1, tuple(left), tuple(unmet))
+        counts = list(counts)
+        counts[tiers.index(tier)] -= 1  # Minimize negative counts, then travel, then edge order.
+        take = tuple(counts), cost + minutes, (i,) + edges
+        if first_come:  # FCFS takes the nearest feasible hub immediately.
+            return take
+        return min(take, solve(i + 1, supply, needs))
+
+    supply = tuple(int(stock[h] // BUNDLE_SIZE) for h in hubs)
+    needs = tuple(int(demand[s] // BUNDLE_SIZE) for s in shelters)
+    _, _, chosen = solve(0, supply, needs)
+    return [{"hubId": hid, "shelterId": sid, "quantity": BUNDLE_SIZE, "estimatedMinutes": minutes}
+            for _, minutes, sid, hid in (candidates[i] for i in chosen)]
+
+
+def recommend(state, *, now=None, first_come=False):
+    plan = allocation_plan(state, now=now, first_come=first_come)
+    if not plan:
+        return None
+    choice = plan[0]
+    name = next(s["name"] for s in state["shelters"] if s["id"] == choice["shelterId"])
+    reason = "the earliest feasible request" if first_come else "the highest urgency among feasible destinations"
+    return {**choice, "reason": f"{name} has {reason}."}
+
+
+def comparison(state=None):
+    """Compare the same parallel batch for each policy. API v1 uses the initial fixture."""
+    if state is None:
+        state = initial_state()
+    urgent = {s["id"] for s in state["shelters"] if s["priority"] in ("CRITICAL", "HIGH")}
     metrics = {}
     for key, first_come in (("priorityFirst", False), ("firstComeFirstServed", True)):
-        selection = recommend(state, first_come=first_come)
-        if selection is None:
-            metrics[key] = {"urgentBlanketsAllocated": 0, "totalBlanketsAllocated": 0, "estimatedMinutes": 0}
-            continue
-        shelter = next(item for item in state["shelters"] if item["id"] == selection["shelterId"])
+        plan = allocation_plan(state, first_come=first_come)
         metrics[key] = {
-            "urgentBlanketsAllocated": selection["quantity"] if shelter["priority"] in ("CRITICAL", "HIGH") else 0,
-            "totalBlanketsAllocated": selection["quantity"],
-            "estimatedMinutes": selection["estimatedMinutes"],
+            "urgentBlanketsAllocated": sum(r["quantity"] for r in plan if r["shelterId"] in urgent),
+            "totalBlanketsAllocated": sum(r["quantity"] for r in plan),
+            "estimatedMinutes": sum(r["estimatedMinutes"] for r in plan),
         }
     return metrics
 
@@ -133,6 +206,9 @@ def apply_action(state, run_id, action, expected_version, actor):
     if action == "CLAIM":
         if hub["available"] < quantity or shelter["unallocated"] < quantity:
             raise ApiError(409, "INSUFFICIENT_STOCK_OR_DEMAND", "The blanket stock or shelter demand is no longer available.")
+        now = datetime.fromisoformat(state["scenarioTime"])
+        if run_id not in offer_capacity(state, now).claimable:
+            raise ApiError(409, "RECOMMENDATION_STALE", "This offer is no longer feasible. Refresh and try again.")
         hub["available"] -= quantity
         hub["reserved"] += quantity
         shelter["unallocated"] -= quantity
@@ -166,7 +242,8 @@ def board(state, actor, role):
         selection, results = recommend(state), comparison()
     else:
         hubs, shelters = [], []
-        runs = [run for run in state["runs"] if run["status"] == "OPEN" or run["assigneeUserId"] == actor]
+        valid = offer_capacity(state, datetime.fromisoformat(state["scenarioTime"])).claimable
+        runs = [run for run in state["runs"] if run["id"] in valid or run["assigneeUserId"] == actor]
         selection, results = None, None
     return {
         "viewer": {"userId": actor, "role": role}, "hubs": hubs, "shelters": shelters,
