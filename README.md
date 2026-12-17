@@ -22,7 +22,7 @@ flowchart LR
     Lambda --> Logs[CloudWatch Logs]
 ```
 
-The deterministic allocator filters out short-stock hubs, satisfied shelters, and destinations whose intake cutoff cannot be met. It then ranks feasible offers by priority, intake cutoff, estimated minutes, and stable identifiers. A comparison reruns the allocation for the same initial scenario using first-come-first-served. The scenario uses a fixed synthetic clock and a supplied travel matrix, so its demonstration remains reproducible after the event.
+The allocator plans a batch of ten-blanket offers across both hubs. It maximizes coverage in urgency and deadline order, then minimizes total travel. It can send a more distant hub to North when the nearer hub is the only one that can reach East in time. The coordinator receives the first choice through the existing API. The [allocation benchmark and transaction audit](docs/backend-intelligence.md) explain the tradeoffs, test cases, and limits.
 
 The small scenario's inventory, demand, and runs form a single strongly consistent DynamoDB snapshot. Each mutation compares the snapshot revision and atomically writes the new snapshot plus an immutable operation receipt. Competing requests that lose the transaction re-read and re-evaluate the current snapshot. A receipt binds an operation key to its actor, request fingerprint, response, and revision. Real-time state is authoritative in DynamoDB. This aggregate is intentionally bounded to the demo, and a larger deployment would partition inventory and runs across independently contended records.
 
@@ -31,13 +31,15 @@ The small scenario's inventory, demand, and runs form a single strongly consiste
 Requirements: Python 3.13, AWS CLI v2, SAM CLI, and an AWS profile with permissions to deploy the stack. The Lambda is a ZIP package, so Docker is optional for the build.
 
 ```powershell
+python -m pip install -r backend/requirements.txt
 python -m unittest discover -s tests -v
+python -m scripts.benchmark
 sam validate --lint --region ap-south-1 --profile warmrelay
 sam build
 sam deploy --stack-name warmrelay-dev --region ap-south-1 --profile warmrelay --resolve-s3 --capabilities CAPABILITY_IAM
 ```
 
-For operator scripts, install the pinned SDK in a development virtual environment with `pip install -r backend/requirements.txt`. Seed the synthetic state and create the three private Cognito demo accounts. Specify a credentials file outside the repository, in the operator's private user directory. The script prints the public API and Cognito app settings, while passwords stay in the local file.
+Seed the synthetic state and create the three private Cognito demo accounts. Specify a credentials file outside the repository, in the operator's private user directory. The script prints the public API and Cognito app settings, while passwords stay in the local file.
 
 ```powershell
 python -m scripts.setup_demo --credentials-file "$env:USERPROFILE\WarmRelay-private\demo-accounts.json"

@@ -65,12 +65,13 @@ class DispatchTests(unittest.TestCase):
                     apply_action(self.state, "run-01", "CANCEL", expected_version, actor)
                 self.assertEqual((error.exception.status, error.exception.code), (expected_status, expected_code))
 
-    def test_distinct_open_offers_cannot_overcommit_same_bundle(self):
-        publish(self.state, "hub-01", "shelter-01", "run-02")
-        apply_action(self.state, "run-01", "CLAIM", 1, "vol-01")
+    def test_duplicate_publication_rejected_before_claim(self):
+        self.assertIsNone(recommend(self.state))
         with self.assertRaises(ApiError) as error:
-            apply_action(self.state, "run-02", "CLAIM", 1, "vol-02")
-        self.assertEqual(error.exception.code, "INSUFFICIENT_STOCK_OR_DEMAND")
+            publish(self.state, "hub-01", "shelter-01", "run-02")
+        self.assertEqual(error.exception.code, "RECOMMENDATION_STALE")
+        self.assertEqual(len(self.state["runs"]), 1)
+        self.assertEqual((self.state["hubs"][0]["available"], self.state["hubs"][0]["reserved"]), (10, 0))
 
     def test_claim_rejects_insufficient_demand_even_with_available_stock(self):
         self.state["shelters"][0]["unallocated"] = 9
