@@ -1,0 +1,14 @@
+.venv/
+.aws-sam/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+!.env.*.example
+.aws/
+*.log
+demo-credentials*
