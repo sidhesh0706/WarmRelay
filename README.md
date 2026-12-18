@@ -12,7 +12,7 @@ AWS × WeMakeDevs Winter Hacks, December 17–20, 2026. Implementation started o
 
 ## Integrated prototype
 
-The frontend has been merged to main. The verified local build, real authenticated AWS browser workflow and hosting readiness are recorded in [prototype verification](docs/prototype-verification.md).
+**Live demo:** [WarmRelay on AWS Amplify](https://main.d1ay6pr129wze4.amplifyapp.com). The frontend and backend are merged to main and the hosted AWS workflow is verified. See [prototype verification](docs/prototype-verification.md) for the local and genuine live browser results, including the final clean demo state.
 
 ## Backend design
 

@@ -28,7 +28,7 @@ The actual browser interaction sequence used the deployed AWS API Gateway, Lambd
 
 Observed POST sequence: 201, 200, 409, 200, 201, 200, 200, 200. These were actual browser HTTP responses; the three local Playwright tests use fixtures or intercepted network requests. The earlier backend integration audit separately verified actual DynamoDB receipts and transaction consistency.
 
-The AWS operator profile session was expired during this run. The synthetic demo was left in the completed delivery state and must be reset by an authorized operator before the next recording/test. See the [reset instructions](frontend-handover.md#admin-only-maintenance). No real inventory or user data was used.
+The AWS operator profile session had expired during this first browser run, so it initially left the demonstration in the completed delivery state. Operator access was subsequently restored and the demo reset before hosted acceptance. See the [reset instructions](frontend-handover.md#admin-only-maintenance). No real inventory or user data was used.
 
 ## Hosting readiness
 
@@ -38,4 +38,30 @@ A static Vite build archive was prepared and checked against all ten output file
 8b8f2169220bf80ef75168b3c8d46f1b8875cbcc3610b3e2ba5434c6f5ae2717
 ```
 
-Amplify Hosting and exact hosted-origin API Gateway CORS configuration remain pending until AWS operator login is restored. Follow [Amplify hosting](frontend-handover.md#7-amplify-hosting). Verify the hosted application, reset the synthetic state and record the final demo after deployment.
+## Public AWS Amplify deployment
+
+**Live prototype:** [WarmRelay](https://main.d1ay6pr129wze4.amplifyapp.com)
+
+On December 19, 2026 (IST), an authorized operator restored the AWS CLI session and hosted the verified production archive on Amplify in ap-south-1, app WarmRelay, branch main, deployment job 1. Amplify reported SUCCEED. Unauthenticated public HTTPS returned 200, and the deployed index.html and entry JavaScript/CSS matched the locally verified build byte-for-byte.
+
+The existing warmrelay-dev CloudFormation stack reached UPDATE_COMPLETE. The reviewed original packaged SAM template change set modified only DispatchApi with no replacement. Existing stack outputs and Lambda CodeSha256 remained identical. CORS allows the exact hosted HTTPS origin and both existing local origins. All three valid origins returned HTTP 204 to OPTIONS with the Authorization, Content-Type and Idempotency-Key headers. An unrelated origin received no CORS allow-origin header.
+
+### Hosted end-to-end acceptance
+
+Three independent Edge browser contexts used the deployed public URL and genuine Cognito SRP. All three sign-ins and role-specific GET requests returned HTTP 200. Desktop coordinator and mobile volunteer dashboards rendered without horizontal overflow or JavaScript page errors.
+
+| Hosted browser action | Actual observation |
+| --- | --- |
+| Initial allocation | North critical shelter recommended, priority 10 urgent versus FIFO 0 urgent |
+| Publish | 201, OPEN, available stock unchanged |
+| Concurrent claims | 200 and 409, conflict shown in losing browser, single owner and 10 reserved/incoming |
+| Cancellation | 200, exact stock and demand restored, replacement shown |
+| Replacement, claim, pickup, delivery | 201, 200, 200, 200, final version 4 and 10 delivered |
+| Sign-out | Returned to the hosted sign-in page |
+| Conservation | 6 available plus 10 delivered, total 16 |
+
+Observed hosted POST status sequence: 201, 200, 409, 200, 201, 200, 200, 200.
+
+An independent strongly consistent DynamoDB audit matched exactly seven committed operation receipts (revisions 1 through 7) against expected actors, operations, HTTP status, run IDs, statuses and versions. Both runs, counters and reservation totals matched the observed UI results. The rejected claim produced no receipt. The operator then restored a new generation with revision 0, 16 available, zero runs and the original shelter demand. All seven audit receipts were retained. A fresh browser visit to the public URL signed in and confirmed the restored coordinator dashboard.
+
+**Current state:** Public hosting and backend ready, complete hosted workflow verified, demo reset for recording. Remaining work is video recording, short write-up and submission.

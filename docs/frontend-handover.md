@@ -27,7 +27,8 @@ The canonical API reference is [API v1](api-contract.md). The initial coordinato
 | Stack | `warmrelay-dev` |
 | Cognito user pool | `ap-south-1_cV64Nw8Ht` |
 | Cognito public app client | `6rhap7kmvtd9epmteb39mmp8nk` |
-| Allowed browser origins | `http://localhost:5173`, `http://127.0.0.1:5173` |
+| Allowed browser origins | `http://localhost:5173`, `http://127.0.0.1:5173`, `https://main.d1ay6pr129wze4.amplifyapp.com` |
+| Public frontend | [Amplify Hosting](https://main.d1ay6pr129wze4.amplifyapp.com) |
 | CORS headers | Authorization, Content-Type, Idempotency-Key |
 | CORS methods | GET, POST, OPTIONS |
 
@@ -257,7 +258,7 @@ sam deploy --stack-name warmrelay-dev --region ap-south-1 --profile warmrelay --
 
 5. After CloudFormation reaches UPDATE_COMPLETE, test hosted sign-in, GET, Publish and volunteer actions using the actual browser origin, then confirm the public site renders at a mobile viewport. An HTTP API preflight must allow the hosted origin, Authorization, Content-Type and Idempotency-Key. If a hosted API call fails but localhost succeeds, check the exact origin and stack configuration first. Do not change to a wildcard CORS policy.
 
-Amplify Hosting has not been provisioned. The hosting origin is unknown and is presently absent from the API allowlist. A static ZIP handover is sufficient until the AWS operator can host it and update CORS. If Suyash uses a separate AWS account to host, the WarmRelay stack owner must still allow that exact hosting origin.
+Amplify Hosting is now provisioned, and the exact public origin is allowed by the API. See the [hosted verification record](prototype-verification.md#public-aws-amplify-deployment). Use the same app and branch for future deployments. Coordinate a demo reset before recording.
 
 ## 8. Release checklist and limitations
 
@@ -266,8 +267,9 @@ Amplify Hosting has not been provisioned. The hosting origin is unknown and is p
 - [x] Check the full browser acceptance workflow against the existing backend.
 - [x] Push `feat/frontend`, open a PR and merge when reviewed.
 - [x] Build and verify static hosting archive.
-- [ ] Host with Amplify, update CORS, verify deployed browser flow.
-- [ ] Coordinate a fresh demo reset for recording. Record a public/unlisted YouTube video under three minutes showing priority, conflict, cancellation and recovery, with no passwords/tokens visible.
+- [x] Host with Amplify, update CORS, verify deployed browser flow.
+- [x] Restore fresh demo state for recording.
+- [ ] Record a public/unlisted YouTube video under three minutes showing priority, conflict, cancellation and recovery, with no passwords/tokens visible.
 - [ ] Prepare short write-up and architecture diagram, verify public repository and submission links signed out. Submit by the team deadline.
 - [ ] Document any UI or live-test issue encountered and resolve before feature freeze.
 
