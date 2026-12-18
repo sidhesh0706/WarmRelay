@@ -4,19 +4,19 @@
 
 ## 1. Start here
 
-The working backend is deployed. Clone [WarmRelay](https://github.com/sidhesh0706/WarmRelay), accept the [GitHub collaborator invitation](https://github.com/sidhesh0706/WarmRelay/invitations) (write-access invitation for `suyashkumar102` was still pending at handover), and branch from the latest `main`.
+The working backend is deployed. Clone [WarmRelay](https://github.com/sidhesh0706/WarmRelay) and branch from the latest `main`. Suyash's frontend was merged in PR #4 on December 19. See [prototype verification](prototype-verification.md) for the integration and hosting status.
 
 ```powershell
 git clone https://github.com/sidhesh0706/WarmRelay.git
 Set-Location WarmRelay
 git switch main
 git pull --ff-only origin main
-git switch -c feat/frontend
+git switch -c feat/frontend-next
 ```
 
-If the clone or branch already exists, fetch and switch to it instead of creating a second copy. Work under `frontend/` using React, TypeScript and Vite. Use Node.js 22 LTS, npm and Git. Run `npm run dev -- --host localhost --port 5173 --strictPort` from the frontend directory once the Vite app exists. The backend supports the two exact local origins below. Build with `npm run build` and push your branch for a PR. You can implement against mocks while waiting for private demo passwords, then replace the mock adapter with the actual API. AWS CLI, SAM CLI and Docker are optional on your development machine unless you are also authorized to operate the AWS stack.
+The original frontend branch is already merged. For further changes, fetch main and create a new feature branch rather than recreating it. Work under `frontend/` using React, TypeScript and Vite. Use Node.js 22 LTS, npm and Git. Run `npm run dev -- --host localhost --port 5173 --strictPort` from the frontend directory after installing dependencies. The backend supports the two exact local origins below. Build with `npm run build` and push your branch for a PR. The existing local fixture mode supports repeatable UI testing; AWS mode uses the live API. AWS CLI, SAM CLI and Docker are optional on your development machine unless you are also authorized to operate the AWS stack.
 
-The canonical API reference is [API v1](api-contract.md). The initial coordinator JSON there was compared field-for-field with the real API (including the six top-level keys). The deployed Lambda modules match the backend in `main` at `0ba4d19`; the subsequent handover commit changes documentation. There is no frontend implementation yet.
+The canonical API reference is [API v1](api-contract.md). The initial coordinator JSON there was compared field-for-field with the real API (including the six top-level keys). The deployed Lambda modules match the backend in `main` at `0ba4d19`; the subsequent handover commit changes documentation. The frontend is now integrated into main; the prototype verification document records the new build and browser acceptance.
 
 ## 2. Public deployment configuration
 
@@ -261,13 +261,14 @@ Amplify Hosting has not been provisioned. The hosting origin is unknown and is p
 
 ## 8. Release checklist and limitations
 
-- [ ] Receive demo passwords privately, accept repository access and start local frontend development.
-- [ ] Complete coordinator and volunteer UI, authentication, API adapter and mobile checks.
-- [ ] Check the full browser acceptance workflow against the existing backend.
-- [ ] Push `feat/frontend`, open a PR and merge when reviewed.
-- [ ] Build and host with Amplify, update CORS, verify deployed browser flow.
+- [x] Repository access and frontend development completed.
+- [x] Complete coordinator and volunteer UI, authentication, API adapter and mobile checks.
+- [x] Check the full browser acceptance workflow against the existing backend.
+- [x] Push `feat/frontend`, open a PR and merge when reviewed.
+- [x] Build and verify static hosting archive.
+- [ ] Host with Amplify, update CORS, verify deployed browser flow.
 - [ ] Coordinate a fresh demo reset for recording. Record a public/unlisted YouTube video under three minutes showing priority, conflict, cancellation and recovery, with no passwords/tokens visible.
-- [ ] Prepare short write-up and architecture diagram, make repo public after checking the new frontend and entire history for secrets, and verify submission links signed out. Submit by the team deadline.
+- [ ] Prepare short write-up and architecture diagram, verify public repository and submission links signed out. Submit by the team deadline.
 - [ ] Document any UI or live-test issue encountered and resolve before feature freeze.
 
 The current model is a fixed fictional scenario with a supplied travel matrix and clock. There is no API for editing stock, deadlines, routes or resetting the scenario, no auto-dispatch or GPS routing, and no real-time push. Cancellation recovery recommends a replacement for coordinator publication; it does not automatically assign one. An externally changed route ETA may render an old OPEN offer unclaimable until an operator resets the fixture. DynamoDB writes use one bounded aggregate (hot item and 400 KB item limit), and receipt history persists across resets. These are deliberate prototype limits. AWS API throttling and expiring Cognito sessions are expected. There is no backend blocker for local frontend integration once demo passwords are received privately.

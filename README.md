@@ -10,6 +10,10 @@ The prototype focuses on priority-based allocation, atomic AWS DynamoDB claims, 
 
 AWS × WeMakeDevs Winter Hacks, December 17–20, 2026. Implementation started on December 17.
 
+## Integrated prototype
+
+The frontend has been merged to main. The verified local build, real authenticated AWS browser workflow and hosting readiness are recorded in [prototype verification](docs/prototype-verification.md).
+
 ## Backend design
 
 ```mermaid
