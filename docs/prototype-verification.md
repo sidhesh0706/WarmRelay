@@ -79,6 +79,19 @@ Independent verification of the combined code:
 - The combined production bundle was served locally. All three real Cognito users signed in and loaded their role-specific boards over AWS. The complete guided walkthrough and Scenario Lab disruption/request-order controls worked. The offline browser context made no external requests, the authenticated browser made no mutation requests, and the AWS coordinator board was unchanged across the check.
 - The new static Amplify archive contains 17 verified output files and has SHA-256 `f8382bea1550d394709e3a94e75b0d836abc329ffd6d60920af026521b8406fd`.
 
-The password-free guided experience is available at `/?guide=1`, and Scenario Lab at `/?lab=1` once this release is hosted. The walkthrough is an isolated synthetic browser scenario. Scenario Lab reports 61 accepted of 100 generated fictional inputs, 39 rejected, and 366 derived request-order trials. The [Scenario Lab evidence](scenario-lab.md) documents the sampling imbalance, validation, limits and reproducible metrics. These are offline results, separate from the genuine AWS hosted workflow established above.
+The [password-free guided experience](https://main.d1ay6pr129wze4.amplifyapp.com/?guide=1) and [Scenario Lab](https://main.d1ay6pr129wze4.amplifyapp.com/?lab=1) are available on the public deployment. The walkthrough is an isolated synthetic browser scenario. Scenario Lab reports 61 accepted of 100 generated fictional inputs, 39 rejected, and 366 derived request-order trials. The [Scenario Lab evidence](scenario-lab.md) documents the sampling imbalance, validation, limits and reproducible metrics. These are offline results, separate from the genuine AWS hosted workflow established above.
 
-The previous public hosted deployment remained reachable during verification. Publishing the integrated frontend release is pending AWS operator reauthentication.
+### Public release of the integrated judge features
+
+After AWS operator access was restored, Amplify application WarmRelay, branch main, published deployment job 2 with status SUCCEED. The archive was the verified build of integration commit `2945cb6`. Public HTTPS returned 200 and all 17 hosted files matched the build byte-for-byte.
+
+Independent browser acceptance against the new public Amplify release verified:
+
+- All three real Cognito users signed in and received their correct read-only AWS boards. Live accounts could not switch sandbox roles.
+- The guided judge walkthrough completed in an isolated browser context: a local 409 claim conflict, cancellation and replacement, 10/10 critical blankets delivered, and 16 blankets conserved.
+- Scenario Lab displayed 61 accepted scenarios, exercised disruption controls, and displayed 366 derived request-order trials.
+- Mobile and desktop views rendered without horizontal overflow. There were no JavaScript page errors, external requests from the offline context, or live API mutation requests.
+
+A strongly consistent DynamoDB state read before deployment and after the final browser check produced the same full snapshot SHA-256. The shared generation and revision, physical stock, demand, and runs were unchanged (revision 0, no runs, 16 available). The backend CloudFormation stack remains UPDATE_COMPLETE and the hosted CORS origin is retained.
+
+The integrated public prototype is ready for the final recording and submission.

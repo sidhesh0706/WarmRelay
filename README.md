@@ -12,7 +12,7 @@ AWS × WeMakeDevs Winter Hacks, December 17–20, 2026. Implementation started o
 
 ## Integrated prototype
 
-**Live demo:** [WarmRelay on AWS Amplify](https://main.d1ay6pr129wze4.amplifyapp.com). The frontend and backend are merged to main and the hosted AWS workflow is verified. See [prototype verification](docs/prototype-verification.md) for the local and genuine live browser results, including the final clean demo state. The final integrated source also includes the [guided judge walkthrough](docs/judge-walkthrough.md) and [offline Scenario Lab](docs/scenario-lab.md).
+**Live demo:** [WarmRelay on AWS Amplify](https://main.d1ay6pr129wze4.amplifyapp.com). The frontend and backend are merged to main and the hosted AWS workflow is verified. See [prototype verification](docs/prototype-verification.md) for the local and genuine live browser results, including the final clean demo state. Try the [password-free guided judge walkthrough](https://main.d1ay6pr129wze4.amplifyapp.com/?guide=1) or the [offline Scenario Lab](https://main.d1ay6pr129wze4.amplifyapp.com/?lab=1). Both are isolated from shared AWS inventory.
 
 ## Backend design
 
