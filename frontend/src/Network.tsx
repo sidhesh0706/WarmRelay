@@ -2,12 +2,31 @@ import { useState } from 'react'
 import { ArrowRight, Clock3, House, Package, Truck, Warehouse, X } from 'lucide-react'
 import type { Board, Operation, Run } from './relay'
 import { publishOperation } from './relay'
-import { Route, statusLabel } from './ui'
-import { Winter } from './Winter'
+import { IntakeTime, Route, statusLabel, Timeline } from './ui'
+
+// Illustrative contours only. All route geometry below comes from the current board.
+function Terrain() {
+  return <svg className="terrain" viewBox="0 0 800 480" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+        <path d="M40 0H0V40" fill="none" stroke="#88aecc" opacity=".12"/>
+      </pattern>
+      <path id="contour" d="M-205 -62Q-138 -164 -47 -105T114 -83Q217 -58 172 57T23 128Q-38 82 -109 94T-205 -62Z"/>
+    </defs>
+    <rect width="800" height="480" fill="url(#grid)"/>
+    <g fill="none" stroke="#6494ac" opacity=".25">
+      {['translate(55 90) rotate(-30)','translate(734 370) rotate(48)','translate(230 570) rotate(-22)','translate(610 -120) rotate(12)'].map(transform =>
+        <g key={transform} transform={transform}>{Array.from({ length:12 }, (_, i) =>
+          <use key={i} href="#contour" transform={`scale(${.37+i*.115})`} />)}</g>)}
+    </g>
+    <path d="M493 -20C325 73 571 133 419 216S452 378 301 510" stroke="#264860" strokeWidth="14" fill="none"/>
+    <path d="M493 -20C325 73 571 133 419 216S452 378 301 510" stroke="#335971" strokeWidth="6" fill="none"/>
+  </svg>
+}
 
 type Point = { x: number; y: number }
 function position(index: number, count: number, hub: boolean): Point {
-  return { x: hub ? 22 : 78, y: count < 2 ? 50 : 50 + (index / (count - 1) - .5) * (hub ? 41 : 64) }
+  return { x: hub ? 22 : 78, y: count < 2 ? 50 : 50 + (index / (count - 1) - .5) * (hub ? 36 : 56) }
 }
 
 function road(a: Point, b: Point) {
@@ -50,15 +69,16 @@ export function Network({ board, disabled, publishing, submit }: Props) {
   }
 
   return <section className="command" aria-label="Dispatch network">
-    <div className="map">
-      <Winter />
+    <div className="map" onKeyDown={event => { if (event.key === 'Escape') select('') }}>
+      <Terrain />
       <div className="map-caption">Relief network <span>Route schematic</span></div>
+      {plan && <div className="route-key" aria-hidden="true" data-state={current?.status}>{current ? statusLabel[current.status] : 'Proposed route'}</div>}
       <svg className="roads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         {active.filter(run => run !== current).map(run =>
           <path key={run.id} className="other-road" d={road(point(run.hub.id), point(run.shelter.id))} />)}
         {hub && shelter && <g key={(current?.id ?? hub.id + shelter.id) + title} className={'track ' + (current?.status ?? 'planned')}>
           <path className="shadow-road" d={road(point(hub.id), point(shelter.id))} />
-          <path className="main-road" pathLength="100" d={road(point(hub.id), point(shelter.id))} />
+          <path className="main-road" d={road(point(hub.id), point(shelter.id))} />
         </g>}
       </svg>
       {places.map(place => {
@@ -74,33 +94,42 @@ export function Network({ board, disabled, publishing, submit }: Props) {
           <small>{depot ? place.available + ' available' + (place.available < 10 ? ' · low' : '') : place.priority.toLowerCase() + ' · ' + place.unallocated + ' needed'}</small></span>
         </button>
       })}
-      {hub && shelter && plan && <span key={title} className="travel" style={{top: (point(hub.id).y + point(shelter.id).y) / 2 + '%'}}>
+      {hub && shelter && plan && <span key={title} data-state={current?.status} className="travel" style={{top: (point(hub.id).y + point(shelter.id).y) / 2 + '%'}}>
         <Truck size={15} aria-hidden="true"/>{plan.estimatedMinutes} min
       </span>}
-      {detail && <div className="map-detail" role="status">
-        <div><b>{detail.name}</b><p>{'available' in detail
-          ? `${detail.available} available · ${detail.reserved} reserved${detail.available < 10 ? ' · Below one 10-blanket load' : ''}`
-          : `${detail.unallocated} needed · ${detail.incoming} incoming · ${detail.delivered} delivered`}</p></div>
-        <button className="icon-button" aria-label="Close location details" onClick={() => select('')}><X size={18}/></button>
-      </div>}
     </div>
+    {detail && <div className="map-detail" role="status">
+      <div><b>{detail.name}</b><p>{'available' in detail
+        ? `${detail.available} available · ${detail.reserved} reserved${detail.available < 10 ? ' · Below one 10-blanket load' : ''}`
+        : `${detail.unallocated} needed · ${detail.incoming} incoming · ${detail.delivered} delivered`}</p>
+        {'intakeCutoffAt' in detail && <IntakeTime at={detail.intakeCutoffAt}/>}
+      </div>
+      <button className="icon-button" aria-label="Close location details" onClick={() => select('')}><X size={18}/></button>
+    </div>}
     <div className="decision">
       {active.length + Number(Boolean(recommendation)) > 1 && <div className="routes">
         {recommendation && <button aria-pressed={!current} onClick={() => choose()}>Next offer</button>}
         {active.map(run => <button key={run.id} aria-pressed={current === run} onClick={() => choose(run)}>{run.shelter.name}</button>)}
       </div>}
-      <h2 key={title}>{plan ? title : 'No eligible recommendation'}</h2>
+      <h2 aria-live="polite">{plan ? title : 'No eligible recommendation'}</h2>
       {hub && shelter && plan && <>
         <Route hub={hub} shelter={shelter}/>
         <div className="run-meta"><span><Package size={16}/>{plan.quantity} blankets</span><span><Clock3 size={16}/>{plan.estimatedMinutes} min travel</span></div>
       </>}
       {!current && recommendation && hub && shelter ? <>
-        <p><strong>{shelter.priority.toLowerCase()} priority. </strong>{recommendation.reason}</p>
+        <div className="rationale">
+          <div><span className={'priority priority-' + shelter.priority.toLowerCase()}>{shelter.priority.toLowerCase()}</span>
+            <b>{shelter.unallocated} needed</b></div>
+          <p>{recommendation.reason}</p>
+          <IntakeTime at={shelter.intakeCutoffAt}/>
+        </div>
         <button className="button publish-button" disabled={disabled} onClick={() => submit(publishOperation(recommendation))}>
           {publishing ? 'Publishing…' : 'Publish offer'}<ArrowRight size={18}/>
         </button>
       </> : <>
-        {current && <p>{current.status === 'OPEN' ? 'Awaiting a volunteer. Stock stays available until a claim succeeds.'
+        {!current && <p>Check available stock and outstanding shelter needs below. Refresh to check for new recommendations.</p>}
+        {current && <Timeline status={current.status} />}
+        {current && <p>{current.status === 'OPEN' ? 'Awaiting a volunteer. Stock is reserved only when a volunteer claims the offer.'
           : current.status === 'CLAIMED' ? `${current.assigneeUserId} has reserved ${current.quantity} blankets for pickup.`
           : current.status === 'IN_TRANSIT' ? `${current.assigneeUserId} collected the blankets. Awaiting shelter handoff.`
           : current.status === 'DELIVERED' ? `${current.assigneeUserId} confirmed delivery of ${current.quantity} blankets.`
@@ -111,7 +140,7 @@ export function Network({ board, disabled, publishing, submit }: Props) {
     </div>
     {cancelled && <div className="recovery" key={cancelled.id + last?.status} role="status">
       <b>{cancelled.quantity} blankets released</b>
-      <span>{cancelled.assigneeUserId} cancelled before pickup. Stock and demand were restored.</span>
+      <span>{cancelled.assigneeUserId} cancelled before pickup. Stock returned to {cancelled.hub.name}. Demand reopened at {cancelled.shelter.name}.</span>
       <strong>{recovery ? 'Next run · ' + statusLabel[last!.status] : recommendation ? 'Replacement ready' : 'Awaiting allocation'}</strong>
     </div>}
   </section>

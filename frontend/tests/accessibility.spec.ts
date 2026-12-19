@@ -22,7 +22,7 @@ test('desktop sign-in, tablet network and phone volunteer empty state are access
   await audit(page)
 
   async function enter(role: RegExp) {
-    await page.getByRole('button', { name: 'Local fixtures', exact: true }).click()
+    await page.getByRole('button', { name: /Try the demo/ }).click()
     await page.getByRole('radio', { name: role }).check()
     await page.getByRole('button', { name: 'Open fixture' }).click()
   }

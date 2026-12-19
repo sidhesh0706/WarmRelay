@@ -1,11 +1,10 @@
-import { Home, Warehouse } from 'lucide-react'
+import { Home, Warehouse, PackageOpen, LockKeyhole, Siren, PackageCheck } from 'lucide-react'
 import { Network } from './Network'
 import { AllocationEvidence } from './Comparison'
 import { actionOperation } from './relay'
 import type { Board, Operation, OperationKind, Run } from './relay'
-import { Empty, RunCard, SectionTitle } from './ui'
+import { Empty, IntakeTime, RunCard, SectionTitle } from './ui'
 
-const dayTime = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
 
 interface DashboardProps {
   board: Board
@@ -24,8 +23,11 @@ export function Coordinator({ board, busy, disabled, submit, fixture }: Dashboar
   return <>
     <Network board={board} disabled={disabled} publishing={busy === 'PUBLISH'} submit={submit}/>
     <dl className="totals" aria-label="Blanket counts">
-      {[['Available stock', available], ['Reserved stock', reserved], ['Urgent demand', urgentDemand], ['Delivered', delivered]].map(([name, count]) =>
-        <div key={name}><dt>{name}</dt><dd key={count}>{count}</dd></div>)}
+      {([
+        ['Available stock', available, PackageOpen], ['Reserved stock', reserved, LockKeyhole],
+        ['Urgent demand', urgentDemand, Siren], ['Delivered', delivered, PackageCheck],
+      ] as const).map(([name, count, Icon]) =>
+        <div key={name}><dt><Icon size={17} aria-hidden="true"/>{name}</dt><dd key={count}>{count}</dd></div>)}
     </dl>
     <section id="inventory" className="dashboard-section" aria-labelledby="inventory-title">
       <SectionTitle id="inventory-title" title="Inventory & shelter demand">Blankets by location · critical and high priority count toward urgent demand.</SectionTitle>
@@ -34,8 +36,8 @@ export function Coordinator({ board, busy, disabled, submit, fixture }: Dashboar
           <h3><span className="resource-icon"><Warehouse size={19} aria-hidden="true" /></span> Collection points</h3>
           {hubs.map(place => <article key={place.id} className="resource-row">
             <h4>{place.name}</h4>
-            <div className="stock-line"><span style={{width: Math.min(100, place.available * 10) + '%'}}/></div>
-            <small>{place.available < 10 ? 'Below one full load' : 'Full load available'} · 10 blankets per offer</small>
+            <div className={place.available < 10 ? "stock-line low" : "stock-line"}><span style={{width: Math.min(100, place.available * 10) + '%'}}/></div>
+            <small>{place.available < 10 ? `${10 - place.available} short of a full load` : 'Full load available'} · 10 blankets per offer</small>
             <dl><div><dt>Available</dt><dd>{place.available}</dd></div><div><dt>Reserved</dt><dd>{place.reserved}</dd></div></dl>
           </article>)}
           {!hubs.length && <Empty>No collection points to display.</Empty>}
@@ -44,7 +46,7 @@ export function Coordinator({ board, busy, disabled, submit, fixture }: Dashboar
           <h3><span className="resource-icon"><Home size={19} aria-hidden="true" /></span> Shelters</h3>
           {shelters.map(place => <article key={place.id} className="resource-row shelter-row">
             <div className="shelter-heading">
-              <div><h4>{place.name}</h4><p>Intake cutoff <time dateTime={place.intakeCutoffAt}>{dayTime.format(new Date(place.intakeCutoffAt))}</time></p></div>
+              <div><h4>{place.name}</h4><IntakeTime at={place.intakeCutoffAt} /></div>
               <span className={`priority priority-${place.priority.toLowerCase()}`}>{place.priority.toLowerCase()}</span>
             </div>
             <dl>
@@ -93,8 +95,12 @@ export function Volunteer({ board, busy, pending, disabled, submit }: DashboardP
   )
 
   return <>
-    <div className="volunteer-strip"><strong>{offers.length} available</strong><span>{active.length} active</span><span>{history.filter(run => run.status === 'DELIVERED').length} delivered</span></div>
-    {!active.length && offers.length ? <>{offersSection}{activeSection}</> : <>{activeSection}{offersSection}</>}
+    <nav className="volunteer-strip" aria-label="My delivery counts">
+      <a href="#offers"><strong>{offers.length}</strong> available</a>
+      <a href="#active"><strong>{active.length}</strong> active</a>
+      <a href="#history"><strong>{history.filter(run => run.status === 'DELIVERED').length}</strong> delivered</a>
+    </nav>
+    {!active.length ? <>{offersSection}{activeSection}</> : <>{activeSection}{offersSection}</>}
     <section id="history" className="dashboard-section" aria-labelledby="history-title">
       <SectionTitle id="history-title" title="Your delivery history" />
       {history.length ? cards(history) : <Empty>Completed and cancelled runs will appear here.</Empty>}

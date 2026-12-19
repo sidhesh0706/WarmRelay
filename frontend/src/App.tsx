@@ -52,7 +52,7 @@ export function App() {
   if (signingOut) return <main className="signout-progress"><p role="status" className="loading"><LoaderCircle size={21} className="spinner" aria-hidden="true" /> Signing out…</p></main>
 
   return relay
-    ? <Workspace key={session} relay={relay} onLogout={() => void stop()} onExpired={expire} />
+    ? <Workspace onSwitch={start} key={session} relay={relay} onLogout={() => void stop()} onExpired={expire} />
     : <SignIn message={signInMessage} onLive={() => start('live')} onFixture={start} />
 }
 
@@ -70,7 +70,8 @@ const volunteerNav = [
   { id: 'history', label: 'History', icon: History },
 ]
 
-function Workspace({ relay, onLogout, onExpired }: {
+function Workspace({ relay, onLogout, onExpired, onSwitch }: {
+  onSwitch: (account: FixtureAccount) => void
   relay: Relay; onLogout: () => void; onExpired: () => void
 }) {
   const controller = useBoard(relay, onExpired)
@@ -98,11 +99,18 @@ function Workspace({ relay, onLogout, onExpired }: {
     <div className="workspace">
       <main className={board ? 'dashboard' : 'dashboard dashboard-loading'} id="overview" tabIndex={-1}>
         <div className="dashboard-header">
-          <div><h1>{board ? coordinator ? 'Coordinator dashboard' : 'Volunteer dashboard' : 'Connecting to WarmRelay'}</h1>
+          <div><h1>{board ? coordinator ? 'Coordinator dashboard' : 'Volunteer dashboard' : readError ? 'Connection interrupted' : 'Connecting to WarmRelay'}</h1>
             {board && <p className="mobile-account">Signed in as {board.viewer.userId}</p>}
-            <p className="intro">{board ? coordinator ? 'Winter relief · Blanket distribution' : 'Claim, collect and deliver blankets.' : 'Loading the board for your account.'}</p>
+            <p className="intro">{board ? coordinator ? 'Winter relief · Blanket distribution' : 'Claim, collect and deliver blankets.' : readError ? 'Check your connection and try again.' : 'Retrieving your dispatch board.'}</p>
           </div>
           {board && <div className="refresh-tools">
+            {fixture && <select className="role-switch" aria-label="Switch sandbox role" value={board.viewer.userId} disabled={Boolean(busy || pending)}
+              onChange={event => {
+                const next = fixtureAccounts.find(account => account.id === event.target.value)
+                if (next) onSwitch(next.id)
+              }}>
+              {fixtureAccounts.map(account => <option key={account.id} value={account.id}>{account.label}</option>)}
+            </select>}
             {controller.updatedAt && <time className="last-refresh" dateTime={controller.updatedAt.toISOString()}>Updated {updatedTime.format(controller.updatedAt)}</time>}
             <button type="button" className="button button-secondary" onClick={() => void controller.refresh()} disabled={refreshing || Boolean(busy)}>
               <RefreshCw size={16} className={refreshing ? 'spinner' : undefined} aria-hidden="true" /> Refresh

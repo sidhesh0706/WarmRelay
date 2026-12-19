@@ -7,6 +7,7 @@ export interface Notice {
   tone: 'success' | 'warning' | 'error'
   title: string
   detail?: string
+  claimConflict?: boolean
 }
 
 const successTitles: Record<OperationKind, string> = {
@@ -125,7 +126,8 @@ export function useBoard(relay: Relay, onExpired: () => void) {
       storePending(null)
       setNotice({
         tone: 'success', title: successTitles[operation.kind],
-        detail: operation.kind === 'CANCEL' ? 'Reserved stock and shelter demand were released. A coordinator can publish the next eligible offer.' : undefined,
+        detail: operation.kind === 'CANCEL' ? 'Reserved stock and shelter demand were released. A coordinator can publish the next eligible offer.'
+          : operation.kind === 'PUBLISH' && relay.source === 'fixture' ? 'Switch to a volunteer above to claim this sandbox offer.' : undefined,
       })
       await refresh(true)
     } catch (error) {
@@ -140,10 +142,12 @@ export function useBoard(relay: Relay, onExpired: () => void) {
       }
       storePending(null)
       const conflict = error instanceof RelayError && error.status === 409
+      const claimConflict = error instanceof RelayError && error.code === 'ALREADY_CLAIMED'
       setNotice({
+        claimConflict,
         tone: conflict ? 'warning' : 'error',
-        title: error instanceof RelayError && error.code === 'ALREADY_CLAIMED' ? 'Delivery already claimed' : `${operationLabels[operation.kind]} could not be completed`,
-        detail: describeError(error),
+        title: claimConflict ? 'Delivery already claimed' : `${operationLabels[operation.kind]} could not be completed`,
+        detail: claimConflict ? "Another volunteer claimed this delivery first. You have no pickup for this offer." : describeError(error),
       })
       await refresh(true)
     } finally {
