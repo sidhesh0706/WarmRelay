@@ -2,7 +2,7 @@ import { Amplify } from 'aws-amplify'
 import { fetchAuthSession, signIn, signOut } from 'aws-amplify/auth'
 import { cognitoUserPoolsTokenProvider } from 'aws-amplify/auth/cognito'
 import { sessionStorage as amplifySessionStorage } from 'aws-amplify/utils'
-import { isBoard, isRun } from './contract'
+import { isBoard, isDemandResult, isRun } from './contract'
 import { RelayError } from './relay'
 import type { Operation, Relay } from './relay'
 
@@ -97,7 +97,8 @@ async function accessToken(forceRefresh: boolean, signal: AbortSignal) {
 }
 
 async function request(path: string, signal: AbortSignal, operation?: Operation): Promise<unknown> {
-  if (path !== '/v1/state' && path !== '/v1/runs' && !/^\/v1\/runs\/[^/?#]+\/actions$/.test(path)) {
+  if (path !== '/v1/state' && path !== '/v1/runs'
+      && !/^\/v1\/shelters\/[^/?#]+\/demand$/.test(path) && !/^\/v1\/runs\/[^/?#]+\/actions$/.test(path)) {
     throw new RelayError(400, 'INVALID_REQUEST')
   }
   async function send(forceRefresh: boolean) {
@@ -147,6 +148,10 @@ export const liveRelay: Relay = {
   },
   async send(operation, _scope, signal) {
     const response = await request(operation.path, signal, operation)
+    if (operation.kind === 'DEMAND') {
+      if (!isDemandResult(response)) throw new RelayError(0, 'INVALID_RESPONSE')
+      return
+    }
     if (!response || !isRun((response as { run?: unknown }).run)) throw new RelayError(0, 'INVALID_RESPONSE')
   },
 }

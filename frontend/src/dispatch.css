@@ -374,3 +374,9 @@ input[type=radio],input[type=checkbox],.auto-refresh { cursor: pointer; }
   .guide-entry small { font-size:.8rem; }
   .entry-divider { margin-top:19px; }
 }
+
+.shelter-row > .button { margin-top:12px; min-height:44px; }
+.demand-editor { display:grid; gap:12px; margin-top:14px; font-size:.9rem; }
+.demand-editor select { font:inherit; background:white; border:1px solid #aebec9; border-radius:8px; padding:10px; }
+.demand-editor :is(button,select) { min-height:44px; }
+.demand-editor [role=alert] { color:#90233b; }

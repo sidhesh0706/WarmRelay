@@ -81,3 +81,30 @@ python -m scripts.check_intelligence_live --profile warmrelay --region ap-south-
 ```
 
 The script installs controlled fixtures in the existing fictional scenario, exercises the public API, and restores the initial fixture in its cleanup block. No live user or volunteer data should be present.
+
+## Adaptive shelter demand
+
+The [coordinator API](api-contract.md#post-v1sheltersshelteriddemand-200) updates remaining need. The allocator runs on available stock and unallocated demand with OPEN holds temporarily ignored. It retains one matching offer per selected route with the correct bundle and ETA. This lets a higher priority request displace a competing offer even at another shelter. Reapplying retained holds yields the next publishable recommendation. No automatic dispatch occurs. Scenario Lab and the initial-fixture comparison stay fixed.
+
+The existing transaction writes the revised state and actor-scoped receipt together. A revision conflict reruns validation against fresh counters. If the claim wins, the edit must cover its incoming quantity. If the edit wins, an old claim for the affected offer fails on withdrawal or changed run version. Delivery reduces outstanding and advances the shelter version to prevent an older edit from restoring delivered demand. Cancellation returns the reservation to available stock and adds the same amount back to unallocated demand.
+
+Withdrawn IDs remain internal to the bounded scenario so a stale claim gets a useful conflict. Like run history, these grow in the single state item. Long-running deployments would need retention or archival. Existing shelters need no migration. After review, release the API route before the editor.
+
+### Reproduce locally
+
+From the repository root with Python 3.13 in a virtual environment, SAM CLI and Node 22, run the following. No AWS credentials or shared demo reset are needed for the tests.
+
+```sh
+python -m pip install -r backend/requirements.txt
+python -m unittest discover -s tests -v
+sam validate --lint --region ap-south-1
+cd frontend
+npm ci
+npx playwright install chromium
+npm test -- --workers=2
+npm run build
+```
+
+For installed Edge on Windows, set `$env:WARMRELAY_BROWSER_CHANNEL='msedge'` in PowerShell instead of installing Chromium. The transaction tests use the repository with a local atomic table and synchronized competing writes. The browser adapter test intercepts Cognito and API calls. Neither establishes live AWS behavior.
+
+After review, use an isolated initialized environment for acceptance. Publish North and keep its volunteer tab open. Lower North to STANDARD with 10 outstanding. Confirm East becomes recommended and the previous North ID cannot be claimed. Publish and claim East. Confirm a total of 9 is rejected, then set 17 and check 10 incoming and 7 unallocated. Cancel and confirm 17 unallocated, zero incoming and 16 available across hubs. Publish the replacement, claim, pick up and deliver. Verify 6 available, zero reserved, 10 delivered and 7 still unallocated at East.

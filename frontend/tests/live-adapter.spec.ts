@@ -23,6 +23,9 @@ test('Cognito session and API contract through intercepted requests', async ({ p
   const hub = { id: 'hub-a', name: 'Contract Test Hub' }
   const shelter = { id: 'shelter-a', name: 'Contract Test Shelter' }
   const run = { id: 'contract-run', version: 1, status: 'OPEN', quantity: 10, estimatedMinutes: 18, hub, shelter, assigneeUserId: null }
+  let updated = false
+  const requestShelter = { ...shelter, priority: 'HIGH', unallocated: 10, incoming: 0, delivered: 0, intakeCutoffAt: '2026-12-19T14:30:00Z' }
+  const revised = { ...requestShelter, priority: 'CRITICAL', unallocated: 25, demandVersion: 1 }
   let published = false
   let denyFirstSignIn = true
   let denyNextState = true
@@ -102,7 +105,7 @@ test('Cognito session and API contract through intercepted requests', async ({ p
           return reply(200, {
             viewer: { userId: username, role: 'COORDINATOR' },
             hubs: [{ ...hub, available: 10, reserved: 0 }],
-            shelters: [{ ...shelter, priority: 'HIGH', unallocated: 10, incoming: 0, delivered: 0, intakeCutoffAt: '2026-12-19T14:30:00Z' }],
+            shelters: [updated ? revised : requestShelter],
             recommendation: published ? null : recommendation,
             comparison: null, runs: published ? [run] : [],
           })
@@ -120,6 +123,11 @@ test('Cognito session and API contract through intercepted requests', async ({ p
           assert.notEqual(outgoingHeaders['idempotency-key'], forbiddenKey)
           claimRejected = true
           return reply(409, { error: { code: 'ALREADY_CLAIMED', message: 'This run was already claimed.' } })
+        }
+        if (url.pathname === '/v1/shelters/shelter-a/demand') {
+          assert.deepEqual(request.postDataJSON(), { outstanding: 25, priority: 'CRITICAL', expectedVersion: 0 })
+          updated = true
+          return reply(200, { shelter: revised, recommendation, withdrawnOfferIds: [] })
         }
         assert.equal(url.pathname, '/v1/runs')
         assert.deepEqual(request.postDataJSON(), { hubId: 'hub-a', shelterId: 'shelter-a' })
@@ -154,6 +162,13 @@ test('Cognito session and API contract through intercepted requests', async ({ p
   await page.getByRole('checkbox', { name: 'Auto refresh' }).uncheck()
   const refresh = page.getByRole('button', { name: 'Refresh', exact: true })
   const publish = page.getByRole('button', { name: 'Publish offer' })
+  await page.getByRole('button', { name: /Edit demand for Contract Test Shelter/ }).click()
+  await page.getByLabel('Outstanding blankets').fill('25')
+  await page.getByRole('combobox', { name: 'Urgency' }).selectOption('CRITICAL')
+  await page.getByRole('button', { name: 'Save demand' }).click()
+  await expect(page.locator('.shelter-row')).toContainText('25')
+  await expect(page.locator('.shelter-row')).toContainText('critical')
+  assert.equal(updated, true)
   malformedNextState = true
   await refresh.click()
   await expect(page.getByRole('alert')).toContainText('WarmRelay returned unexpected data.')
@@ -178,6 +193,7 @@ test('Cognito session and API contract through intercepted requests', async ({ p
   volunteer = true
   await login()
   await page.getByRole('heading', { name: 'Volunteer dashboard' }).waitFor()
+  await expect(page.getByRole('button', { name: /Edit demand/ })).toHaveCount(0)
   const claim = page.getByRole('button', { name: 'Claim delivery' })
   await claim.click()
   await expect(page.getByRole('alert')).toContainText('Your account cannot perform this action.')

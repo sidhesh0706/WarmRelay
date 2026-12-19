@@ -1,8 +1,9 @@
 import { Home, Warehouse, PackageOpen, LockKeyhole, Siren, PackageCheck } from 'lucide-react'
 import { Network } from './Network'
 import { AllocationEvidence } from './Comparison'
-import { actionOperation } from './relay'
-import type { Board, Operation, OperationKind, Run } from './relay'
+import { useState } from 'react'
+import { actionOperation, demandOperation } from './relay'
+import type { Board, Operation, OperationKind, Priority, Run, Shelter } from './relay'
 import { Empty, IntakeTime, RunCard, SectionTitle } from './ui'
 
 
@@ -12,6 +13,43 @@ interface DashboardProps {
   pending: Operation | null
   disabled: boolean
   submit?: (operation: Operation) => void
+}
+
+function DemandEditor({ shelter, disabled, submit }: {
+  shelter: Shelter
+  disabled: boolean
+  submit: (operation: Operation) => void
+}) {
+  // Keep the version the coordinator actually saw, even while the board polls.
+  const [draft, setDraft] = useState<Shelter | null>(null)
+  if (!draft) return <button type="button" className="button button-secondary" disabled={disabled}
+    aria-label={`Edit demand for ${shelter.name}`} onClick={() => setDraft(shelter)}>Edit demand</button>
+
+  const stale = draft.demandVersion !== shelter.demandVersion
+  return <form className="demand-editor" aria-label={`Demand for ${shelter.name}`} onSubmit={event => {
+    event.preventDefault()
+    if (stale || disabled) return
+    const fields = new FormData(event.currentTarget)
+    submit(demandOperation(draft, Number(fields.get('outstanding')), fields.get('priority') as Priority))
+    setDraft(null)
+  }}>
+    <label className="input-label">Outstanding blankets
+      <input type="number" name="outstanding" min={shelter.incoming} max={10000} step={1} required
+        defaultValue={draft.unallocated + draft.incoming}/>
+    </label>
+    <label className="input-label">Urgency
+      <select name="priority" defaultValue={draft.priority}>
+        <option value="CRITICAL">Critical</option>
+        <option value="HIGH">High</option>
+        <option value="STANDARD">Standard</option>
+      </select>
+    </label>
+    <p className="intro">Include {shelter.incoming} incoming blankets. Exclude completed deliveries.
+      Saving may withdraw open offers across the network. Assigned trips stay in place.</p>
+    {stale && <p role="alert">Demand changed. Close and reopen this editor for current values.</p>}
+    <div><button className="button button-primary" disabled={disabled || stale}>Save demand</button>
+      <button type="button" className="button button-quiet" onClick={() => setDraft(null)}>Close</button></div>
+  </form>
 }
 
 export function Coordinator({ board, busy, disabled, submit, fixture }: DashboardProps & { fixture: boolean }) {
@@ -54,6 +92,7 @@ export function Coordinator({ board, busy, disabled, submit, fixture }: Dashboar
               <div><dt>Incoming</dt><dd>{place.incoming}</dd></div>
               <div><dt>Delivered</dt><dd>{place.delivered}</dd></div>
             </dl>
+            {!fixture && submit && <DemandEditor shelter={place} disabled={disabled} submit={submit}/>}
           </article>)}
           {!shelters.length && <Empty>No shelters to display.</Empty>}
         </div>
