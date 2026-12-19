@@ -15,7 +15,6 @@
 .lab-eyebrow { font-size:.74rem; letter-spacing:.09em; font-weight:750; color:#53677b; }
 .lab-dataset { display:flex; gap:12px; align-items:center; border-left:2px solid #72998e; padding:8px 16px; flex-shrink:0; color:#245c56; }
 .lab-dataset span { display:block; color:var(--muted); font-size:.82rem; margin-top:3px; }
-.lab-pilot-notice { display:flex; align-items:center; gap:9px; color:#775019; background:#fff0d5; border:1px solid #e8d4a3; border-radius:8px; padding:10px 14px; font-size:.86rem; }
 .lab-selector { display:flex; align-items:end; gap:14px; border:1px solid var(--line); background:#fff; border-radius:12px; padding:16px 20px; }
 .lab-field { display:grid; gap:7px; min-width:0; }
 .lab-field label,.lab-field-label { color:#415469; font-weight:700; font-size:.82rem; }
@@ -104,6 +103,7 @@
 .lab-section-header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
 .lab-benchmark .lab-comparison { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:24px; }
 .lab-benchmark .lab-comparison-head,.lab-benchmark .lab-legend,.lab-benchmark .lab-comparison > .lab-caption { grid-column:1/-1; }
+.lab-quality-note { margin-top:14px; padding:11px 14px; border-left:3px solid #b77a2b; background:#fff4df; font-size:.82rem; color:#6c4b1e; line-height:1.5; }
 .lab-outcomes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-top:1px solid var(--line); padding-top:16px; margin-top:16px; gap:10px; color:var(--muted); font-size:.86rem; }
 .lab-outcomes strong { display:block; font:800 1.65rem/1.3 'Manrope Variable',sans-serif; color:var(--ink); }
 .lab-method-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; margin:20px 0; }

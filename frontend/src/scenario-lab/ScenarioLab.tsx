@@ -34,7 +34,7 @@ function Comparison({ results, aggregate = false }: { results: Record<Policy, Me
           <strong><span className="sr-only">{policyLabels[policy]} </span>{number(results[policy][key])} <small>{unit}</small></strong></div>)}
       </div>
     })}
-    <p className="lab-caption">{aggregate ? 'Sum across the selected dataset. ' : ''}Proposed dispatches only. Travel is summed across trips, not elapsed time.</p>
+    <p className="lab-caption">{aggregate ? 'Sum across the displayed cases or trials. ' : ''}Proposed dispatches only. Travel is summed across trips, not elapsed time.</p>
   </div>
 }
 
@@ -149,17 +149,18 @@ function Experiment({ item }: { item: Case }) {
 export function ScenarioLab() {
   const [filter, setFilter] = useState('all')
   const [selected, setSelected] = useState(dataset.cases[0]?.id ?? '')
-  const [aggregate, setAggregate] = useState<'baseline' | 'scripted'>('baseline')
+  const [aggregate, setAggregate] = useState<'baseline' | 'scripted' | 'order'>('baseline')
   const cases = dataset.cases.filter(item => filter === 'all' || item.scenario.disruption.type === filter)
   const item = cases.find(c => c.id === selected) ?? cases[0]
   const index = cases.findIndex(c => c.id === item?.id)
+  const aggregateMetrics = aggregate === 'order' ? dataset.requestOrderSensitivity.totals : dataset.totals[aggregate]
+  const aggregateOutcomes = aggregate === 'order' ? dataset.requestOrderSensitivity.outcomes : dataset.outcomes[aggregate]
 
   return <div className="lab-shell">
     <header className="lab-header"><LabBrand/><div><span className="lab-offline"><i/> Synthetic · offline</span><a href="./" className="lab-exit"><ArrowLeft size={17} aria-hidden="true"/> WarmRelay</a></div></header>
     <main className="lab-main">
       <div className="lab-heading"><div><p className="lab-eyebrow">ALLOCATION RESEARCH / {dataset.provenance.provider.toUpperCase()}</p><h1>Scenario Lab</h1><p>Explore how relief allocation changes when roads, supplies and volunteers are disrupted.</p></div>
         <div className="lab-dataset"><FlaskConical size={24} aria-hidden="true"/><div><strong>{dataset.validation.accepted} validated scenarios</strong><span>{dataset.validation.received} inputs · {dataset.validation.rejected.length} rejected</span></div></div></div>
-      {!dataset.provenance.datasetId && <p className="lab-pilot-notice" role="status"><FlaskConical size={18} aria-hidden="true"/> Adaption pilot pending validation. This preview uses the existing WarmRelay benchmark-derived fixtures.</p>}
       <div className="lab-selector">
         <div className="lab-field"><label htmlFor="lab-filter">Disruption type</label><select id="lab-filter" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">All scenarios</option>
           {Object.entries(dataset.validation.disruptionCounts).sort().map(([type, count]) => <option key={type} value={type}>{type} ({count})</option>)}</select></div>
@@ -168,13 +169,14 @@ export function ScenarioLab() {
         <div className="lab-pagination"><button type="button" aria-label="Previous scenario" disabled={index <= 0} onClick={() => setSelected(cases[index - 1].id)}><ChevronLeft/></button><button type="button" aria-label="Next scenario" disabled={index < 0 || index >= cases.length - 1} onClick={() => setSelected(cases[index + 1].id)}><ChevronRight/></button></div>
       </div>
       {item ? <Experiment key={item.id} item={item}/> : <p role="status">No validated scenarios match this filter.</p>}
-      <section className="lab-panel lab-benchmark"><div className="lab-section-header"><div><span className="lab-eyebrow">OFFLINE BENCHMARK</span><h2>Across {dataset.validation.accepted} scenarios</h2><p className="lab-caption">Computed using the existing WarmRelay allocator. The 12-fixture benchmark is separate.</p></div>
-        <div className="lab-policy" role="group" aria-label="Aggregate conditions"><button type="button" aria-pressed={aggregate === 'baseline'} onClick={() => setAggregate('baseline')}>Original</button><button type="button" aria-pressed={aggregate === 'scripted'} onClick={() => setAggregate('scripted')}>Disrupted</button></div></div>
-        <Comparison results={dataset.totals[aggregate]} aggregate/>
+      <section className="lab-panel lab-benchmark"><div className="lab-section-header"><div><span className="lab-eyebrow">OFFLINE BENCHMARK</span><h2>{aggregate === 'order' ? `Across ${dataset.requestOrderSensitivity.trials} order trials` : `Across ${dataset.validation.accepted} scenarios`}</h2><p className="lab-caption">{aggregate === 'order' ? 'All six possible FCFS arrival orders per accepted original scenario. These are derived trials.' : 'Computed using the existing WarmRelay allocator. The 12-fixture benchmark is separate.'}</p></div>
+        <div className="lab-policy" role="group" aria-label="Aggregate conditions"><button type="button" aria-pressed={aggregate === 'baseline'} onClick={() => setAggregate('baseline')}>Original</button><button type="button" aria-pressed={aggregate === 'scripted'} onClick={() => setAggregate('scripted')}>Disrupted</button><button type="button" aria-pressed={aggregate === 'order'} onClick={() => setAggregate('order')}>Request order</button></div></div>
+        <p className="lab-quality-note">{dataset.validation.coverage.prioritySortedRequestCases} of {dataset.validation.accepted} scenarios put requests in priority order. The request-order benchmark tests sensitivity to this sampling imbalance.</p>
+        <Comparison results={aggregateMetrics} aggregate/>
         <div className="lab-outcomes" aria-label="Scenarios by urgent allocation outcome">
-          <span><strong>{dataset.outcomes[aggregate].priorityHigher}</strong> priority higher</span>
-          <span><strong>{dataset.outcomes[aggregate].equal}</strong> equal</span>
-          <span><strong>{dataset.outcomes[aggregate].fcfsHigher}</strong> FCFS higher</span>
+          <span><strong>{aggregateOutcomes.priorityHigher}</strong> priority higher</span>
+          <span><strong>{aggregateOutcomes.equal}</strong> equal</span>
+          <span><strong>{aggregateOutcomes.fcfsHigher}</strong> FCFS higher</span>
         </div>
       </section>
       <section className="lab-panel lab-method"><h2>Method & limitations</h2><div className="lab-method-grid"><div><h3>Scenario inputs</h3><p>{dataset.provenance.provider} supplied fictional scenario inputs. Schema and operational duplicates were checked before evaluation. No generated allocation answers are used.</p></div><div><h3>Bounded evaluation</h3><p>Two centres, three shelters, one ten-blanket trip per pair. Six routes mean at most 64 subsets. Each available volunteer carrying 10 or more blankets can cover one trip. Plans are capped in policy order, so this is not a volunteer-constrained global optimum.</p></div><div><h3>Offline research</h3><p>Disruptions are independent changes before dispatch. Cancellation models a volunteer withdrawing before pickup. No AWS calls, live deliveries or claims. Fictional outcomes do not estimate real-world impact.</p></div></div>

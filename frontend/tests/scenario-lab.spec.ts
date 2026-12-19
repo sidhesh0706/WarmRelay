@@ -51,6 +51,9 @@ test('Scenario Lab experiments remain offline and do not modify the fixture', as
   await page.getByRole('button', { name: 'Disrupted', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Disrupted', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await screenshot(page, 'scenario-lab-benchmark.png', '.lab-benchmark')
+  await page.getByRole('button', { name: 'Request order', exact: true }).click()
+  await expect(page.getByRole('heading', { name: /Across \d+ order trials/ })).toBeVisible()
+  await screenshot(page, 'scenario-lab-sensitivity.png', '.lab-benchmark')
   for (const width of [820, 390, 320]) {
     await page.setViewportSize({ width, height: 844 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()

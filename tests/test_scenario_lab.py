@@ -26,9 +26,8 @@ class ScenarioLabTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         artifact = json.loads((root / "frontend/src/scenario-lab/dataset.json").read_text(encoding="utf-8"))
         folder = root / "data/scenario-lab"
-        pilot = bool(artifact["provenance"].get("datasetId"))
-        source = folder / ("pilot.jsonl" if pilot else "preview.jsonl")
-        provenance = folder / ("provenance.json" if pilot else "preview-provenance.json")
+        source = folder / "pilot.jsonl"
+        provenance = folder / "provenance.json"
         rows = [json.loads(line) for line in source.read_text(encoding="utf-8-sig").splitlines() if line.strip()]
         self.assertEqual(artifact, build(rows, json.loads(provenance.read_text(encoding="utf-8-sig"))))
 
@@ -60,6 +59,8 @@ class ScenarioLabTests(unittest.TestCase):
         self.assertEqual(first["validation"]["received"], 4)
         self.assertEqual(first["validation"]["accepted"], 1)
         self.assertEqual(len(first["validation"]["rejected"]), 3)
+        self.assertEqual(first["requestOrderSensitivity"]["trials"], 6)
+        self.assertEqual(sum(first["requestOrderSensitivity"]["outcomes"].values()), 6)
 
     def test_available_volunteer_cap_and_invariants(self):
         sample = example()

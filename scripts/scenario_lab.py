@@ -9,6 +9,7 @@ import json
 import re
 from collections import Counter
 from datetime import datetime, timedelta, timezone
+from itertools import permutations
 from pathlib import Path
 
 from backend.warmrelay.domain import BUNDLE_SIZE, PRIORITY, allocation_plan
@@ -131,7 +132,7 @@ def check_plan(scenario, offers):
     require(min(stock + demand) >= 0, "stock or demand exceeded")
 
 
-def evaluate(scenario):
+def evaluate(scenario, request_order=(0, 1, 2)):
     """Apply the existing policy, then cap its ordered output to one trip per eligible volunteer."""
     state = {
         "scenarioTime": START.isoformat(),
@@ -148,7 +149,7 @@ def evaluate(scenario):
             f"h{i}": {f"s{j}": eta for j, eta in enumerate(routes) if eta is not None}
             for i, routes in enumerate(scenario["routes"])
         },
-        "requestOrder": {f"s{i}": i for i in range(3)},
+        "requestOrder": {f"s{shelter}": index for index, shelter in enumerate(request_order)},
         "runs": [],
     }
     result = {}
@@ -224,6 +225,10 @@ def coverage(cases):
     scenarios = [case["scenario"] for case in cases]
     return {
         "priorityCounts": dict(Counter(shelter["priority"] for case in scenarios for shelter in case["shelters"])),
+        "prioritySortedRequestCases": sum(
+            [PRIORITY[s["priority"]] for s in case["shelters"]]
+            == sorted(PRIORITY[s["priority"]] for s in case["shelters"]) for case in scenarios
+        ),
         "closedRoadCases": sum(any(eta is None for routes in case["routes"] for eta in routes)
                                for case in scenarios),
         "lateRoadCases": sum(any(eta is not None and eta > case["shelters"][s]["deadline"]
@@ -237,6 +242,15 @@ def coverage(cases):
         "capacityLimitedCases": sum(any(v["available"] and v["capacity"] < BUNDLE_SIZE for v in case["volunteers"])
                                     for case in scenarios),
     }
+
+
+def sensitivity(cases):
+    """Test all FCFS arrival orders without inventing additional dataset rows."""
+    trials = [
+        {"variants": {"baseline": {"policies": evaluate(case["scenario"], order)}}}
+        for case in cases for order in permutations(range(3))
+    ]
+    return {"trials": len(trials), "totals": totals(trials, "baseline"), "outcomes": outcomes(trials, "baseline")}
 
 
 def completion(row):
@@ -278,6 +292,7 @@ def build(rows, provenance):
                        "coverage": coverage(cases)},
         "totals": {mode: totals(cases, mode) for mode in ("baseline", "scripted")},
         "outcomes": {mode: outcomes(cases, mode) for mode in ("baseline", "scripted")},
+        "requestOrderSensitivity": sensitivity(cases),
         "cases": cases,
     }
 

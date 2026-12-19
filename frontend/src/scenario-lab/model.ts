@@ -30,9 +30,10 @@ export interface Case {
 export interface Dataset {
   schemaVersion: number
   provenance: { provider: string; name: string; datasetId?: string; requestedRows: number; estimatedCredits: number }
-  validation: { received: number; accepted: number; rejected: { row: number; reason: string }[]; sourceSha256: string; disruptionCounts: Record<string, number> }
+  validation: { received: number; accepted: number; rejected: { row: number; reason: string }[]; sourceSha256: string; disruptionCounts: Record<string, number>; coverage: { prioritySortedRequestCases: number } }
   totals: Record<'baseline' | 'scripted', Record<Policy, Metrics>>
   outcomes: Record<'baseline' | 'scripted', { priorityHigher: number; equal: number; fcfsHigher: number }>
+  requestOrderSensitivity: { trials: number; totals: Record<Policy, Metrics>; outcomes: { priorityHigher: number; equal: number; fcfsHigher: number } }
   cases: Case[]
 }
 export const policyLabels: Record<Policy, string> = { priorityFirst: 'Priority first', firstComeFirstServed: 'First come, first served' }

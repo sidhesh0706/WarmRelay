@@ -6,22 +6,49 @@ Open **Explore Scenario Lab** from the sign-in screen or the **Scenario Lab** li
 
 Adaption Invent-a-Dataset was commissioned to generate 100 fictional winter blanket logistics inputs with the transportation/logistics taxonomy. Its estimate was 10 credits for the pilot, which the user approved before the generation call. The exact generation prompt, dataset ID, taxonomy and estimate are in [provenance.json](../data/scenario-lab/provenance.json). No model training or inference run is needed.
 
-**Pilot status:** the generation remained running without a row count or downloadable rows for over 22 minutes on December 19, 2026. The Lab currently bundles a labelled local preview. Adaption's generated data and its benchmark results are pending. Expansion to 500–1,000 rows requires validation of the pilot and an approved separate credit estimate.
+**Pilot status:** the generation succeeded with 100 exported rows on December 19, 2026. The JSONL export contained `enhanced_prompt` and `enhanced_completion`. We retained the exact completion strings in order, with the column renamed to `completion`, in [pilot.jsonl](../data/scenario-lab/pilot.jsonl). The browser bundles only accepted scenarios and computed outcomes.
 
-### Local preview results
+### Pilot quality
 
-The 12 preview inputs derive from `scripts.benchmark.scenarios()`: shelter order follows the original FCFS request order, deadlines over 60 minutes are compressed into the 88–90 minute range while preserving their relative order, and every case assumes six available ten-blanket volunteers. One deterministic local disruption is attached to each case. The exact preview inputs and source description are committed as [preview.jsonl](../data/scenario-lab/preview.jsonl) and [preview-provenance.json](../data/scenario-lab/preview-provenance.json). All 12 passed schema checks with no duplicates. Three cases each have a scripted closure, delay, shortage or volunteer cancellation.
+61 of 100 rows passed validation (61%). No operational duplicates were detected among the accepted cases. The 39 excluded rows were 36 invalid disruptions targeting already-closed roads, two withdrawals targeting an ineligible volunteer, and one quantity outside the allowed integer range. The importer did not repair any of those failures.
+
+| Accepted coverage | Count |
+| --- | ---: |
+| Scripted delays / closures / shortages / cancellations / none | 42 / 4 / 9 / 3 / 3 |
+| At least one already-closed road | 34 |
+| At least one route missing an intake deadline | 13 |
+| Aggregate supply shortage | 29 |
+| Fragmented stock below one bundle | 5 |
+| No eligible volunteer | 5 |
+| At least one available volunteer with insufficient capacity | 13 |
+| Requests already ordered by priority | 59 |
+
+The last result exposes a material sampling imbalance. Most generated FCFS inputs already favor urgent shelters. Expansion toward 500–1,000 Adaption rows is deferred because the pilot needs better disruption consistency and request-order diversity before further spending. A revised pilot should vary priority patterns independently of FCFS order, and distinguish pre-disruption roads from closure events.
+
+### Computed benchmark results
 
 | Conditions | Metric | Priority first | FCFS |
 | --- | --- | ---: | ---: |
-| Original | Urgent blankets | 130 | 70 |
-| Original | Total blankets | 170 | 170 |
-| Original | Estimated travel (min) | 220 | 144 |
-| Disrupted | Urgent blankets | 110 | 80 |
-| Disrupted | Total blankets | 150 | 150 |
-| Disrupted | Estimated travel (min) | 207 | 164 |
+| Original (61) | Urgent blankets | 1,020 | 1,010 |
+| Original (61) | Total blankets | 1,090 | 1,090 |
+| Original (61) | Estimated travel (min) | 1,714 | 1,704 |
+| Disrupted (61) | Urgent blankets | 970 | 960 |
+| Disrupted (61) | Total blankets | 1,040 | 1,040 |
+| Disrupted (61) | Estimated travel (min) | 1,662 | 1,652 |
 
-With original conditions, priority serves more urgent demand in six cases and ties in six. After the specified disruptions, priority serves more urgent demand in three cases and ties in nine. These results are calculated locally from the preview fixtures and attributed to WarmRelay. They are not results from the Adaption pilot.
+Priority serves more urgent demand in one case and ties in 60, under both original and scripted conditions. The observed difference of ten urgent blankets should be interpreted in light of the sampling imbalance.
+
+### Request-order sensitivity (derived trials)
+
+To isolate the influence of request order, the evaluator runs all six FCFS shelter permutations for every accepted original scenario. Inventory, demand, priorities, deadlines, roads and volunteers stay fixed. These are 366 deterministic counterfactual trials from 61 sources, with no additional Adaption generation.
+
+| Metric | Priority first | FCFS |
+| --- | ---: | ---: |
+| Urgent blankets | 6,120 | 4,780 |
+| Total blankets | 6,540 | 6,510 |
+| Estimated travel (min) | 10,284 | 11,433 |
+
+Priority serves more urgent demand in 127 trials and ties in 239. The urgent allocation difference is 1,340 blankets (+28.0% relative to FCFS), with 1,149 fewer estimated travel minutes across these repeated order trials. This is an illustrative sensitivity analysis. Because the same scenarios are repeated, it is not an independent 366-scenario benchmark or a prediction of real-world performance.
 
 ## Validation and reproducibility
 
@@ -38,7 +65,7 @@ Metrics are computed from the resulting assigned offers. Urgent blankets are tho
 Regenerate the browser artifact using Python 3.13 from the repository root:
 
 ```powershell
-python -m scripts.scenario_lab data/scenario-lab/preview.jsonl --provenance data/scenario-lab/preview-provenance.json
+python -m scripts.scenario_lab data/scenario-lab/pilot.jsonl --provenance data/scenario-lab/provenance.json
 python -m unittest discover -s tests -v
 Set-Location frontend
 npm test
@@ -47,10 +74,4 @@ npm run build
 
 No AWS credentials are required. Re-running the same accepted input rows produces the same dataset artifact and benchmark numbers. The app does not execute the Python allocator in the browser.
 
-After the Adaption dataset reaches succeeded, retain the exported JSONL completion rows under `data/scenario-lab/pilot.jsonl` and run:
-
-```powershell
-python -m scripts.scenario_lab data/scenario-lab/pilot.jsonl --provenance data/scenario-lab/provenance.json
-```
-
-Review accepted and rejected counts, disruption distribution, input coverage, benchmark results and any quality issues before approving additional generation.
+The existing 12-case benchmark remains separate and still produces 130 vs 70 urgent blankets, 170 vs 170 total, and 220 vs 144 estimated travel minutes. No AWS resources were accessed during this evaluation.
