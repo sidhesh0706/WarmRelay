@@ -189,15 +189,5 @@ p, h1, h2, h3, h4, dd { overflow-wrap: anywhere; }
 .evidence-name h3 { font-size: 1rem; }
 .chart-toggle button { padding-inline: 9px; font-size: .77rem; min-height: 33px; }
 .chart-caption, .chart-note { font-size: .82rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
-.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font-size: .78rem; color: var(--muted); }
-.legend > span { display: flex; align-items: center; gap: 6px; }
-.legend i { width: 10px; height: 10px; border-radius: 3px; }
-.priority-fill { background: #256cba; }
-.fcfs-fill { background: #7d92ab; }
-.chart { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 11px; }
-.metric { display: grid; align-content: start; gap: 7px; padding: 10px; border: 1px solid var(--line); border-radius: 9px; }
-.metric h4 { font-size: .86rem; }
-.bar-row { display: grid; grid-template-columns: minmax(22px, 1fr) max-content; align-items: center; gap: 6px; font-size: .83rem; }
-.bar-row small { color: var(--muted); font-size: .68rem; font-weight: 650; }
 .bar-track { display: flex; height: 8px; border-radius: 5px; background: #edf1f6; }
 .bar-track > span { border-radius: inherit; }

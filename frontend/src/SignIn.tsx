@@ -54,24 +54,25 @@ export function SignIn({ message, onLive, onFixture }: SignInProps) {
       <Brand />
       <div className="story-content">
         <p className="story-event">AWS × WeMakeDevs · Winter Hacks 2026</p>
-        <h1 id="story-title">Winter relief,<br />in motion.</h1>
-        <p className="story-description">Coordinate blanket deliveries from collection points to shelters, starting with the most urgent needs.</p>
+        <h1 id="story-title">Warmth where<br />it’s <em>needed most.</em></h1>
+        <p className="story-description">Match donated blankets with urgent shelter requests and follow each delivery from pickup to handoff.</p>
       </div>
     </section>
 
     <section className="sign-in-panel" aria-labelledby="sign-in-title">
       <div className="sign-in-content">
-        <h2 id="sign-in-title">{fixture ? 'Open a local fixture' : 'Sign in to WarmRelay'}</h2>
-        <p className="intro">{fixture ? 'Practice with a synthetic scenario shared by tabs in this browser profile.' : 'Use your team account to coordinate or deliver blankets.'}</p>
-        <div className="segmented mode-picker" role="group" aria-label="Sign-in mode">
-          <button type="button" aria-pressed={!fixture} disabled={busy} onClick={() => { setFixture(false); setError('') }}><Cloud size={17} aria-hidden="true" /> AWS Cognito</button>
-          <button type="button" aria-pressed={fixture} disabled={busy} onClick={() => { setFixture(true); setError('') }}><FlaskConical size={17} aria-hidden="true" /> Local fixtures</button>
-        </div>
+        <h2 id="sign-in-title">{fixture ? 'Explore the sandbox' : 'Sign in to WarmRelay'}</h2>
+        <p className="intro">{fixture ? 'Start as coordinator, publish an offer, then switch to a volunteer to deliver it.' : 'Use your AWS Cognito account to coordinate or deliver blankets.'}</p>
+        <button type="button" className="mode-link" disabled={busy} onClick={() => { setFixture(!fixture); setError('') }}>
+          {fixture ? <><Cloud size={21} /><span><strong>Return to AWS sign-in</strong><small>Use a team account</small></span></> :
+            <><FlaskConical size={21} /><span><strong>Try the demo without signing in</strong><small>Local fixtures · Synthetic data only</small></span></>}
+          <ArrowRight size={18} />
+        </button>
         {message && !fixture && <p className="form-message" role="status">{message}</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
         {fixture ? <form className="sign-in-form" onSubmit={event => { event.preventDefault(); onFixture(account) }}>
           <fieldset className="account-options">
-            <legend>Choose a fixture account</legend>
+            <legend>Choose your demo role</legend>
             {fixtureAccounts.map(option => <label key={option.id} className={account === option.id ? 'account-option selected' : 'account-option'}>
               <input type="radio" name="fixture-account" value={option.id} checked={account === option.id} onChange={() => setAccount(option.id)} />
               <span><strong>{option.label}</strong><small>{option.detail}</small></span>
@@ -79,7 +80,7 @@ export function SignIn({ message, onLive, onFixture }: SignInProps) {
             </label>)}
           </fieldset>
           <button type="submit" className="button button-primary sign-in-submit">Open fixture <ArrowRight size={18} aria-hidden="true" /></button>
-          <p className="signin-footnote"><FlaskConical size={16} aria-hidden="true" /> Fixture activity stays in this browser profile.</p>
+          <p className="signin-footnote"><FlaskConical size={16} aria-hidden="true" /> Sandbox changes stay in this browser and are shared across tabs.</p>
         </form> : <form className="sign-in-form" onSubmit={submit}>
           {!liveConfigured && <p className="form-message">Add the public AWS configuration from <code>.env.example</code> to <code>.env.local</code> and restart Vite.</p>}
           <label className="input-label">Username<input autoComplete="username" name="username" required spellCheck={false} autoCapitalize="none" disabled={busy || !liveConfigured} /></label>

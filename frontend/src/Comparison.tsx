@@ -8,18 +8,34 @@ const benchmark: ComparisonData = {
   firstComeFirstServed: { urgentBlanketsAllocated: 70, totalBlanketsAllocated: 170, estimatedMinutes: 144 },
 }
 
-const metrics: { key: keyof Metrics; label: string; unit: string }[] = [
-  { key: 'urgentBlanketsAllocated', label: 'Urgent blankets', unit: 'blankets' },
-  { key: 'totalBlanketsAllocated', label: 'All blankets', unit: 'blankets' },
-  { key: 'estimatedMinutes', label: 'Total travel', unit: 'min' },
-]
+function AllocationRow({ name, values, scale }: { name: string; values: Metrics; scale: number }) {
+  const { urgentBlanketsAllocated: urgent, totalBlanketsAllocated: total, estimatedMinutes } = values
+  const share = total ? Math.round(urgent / total * 1000) / 10 : null
+  return <div className="strategy">
+    <h4>{name}</h4>
+    <div>
+      <div className="measure"><span><b>{urgent}</b> urgent of {total} blankets</span><strong>{share === null ? '—' : share + '%'}</strong></div>
+      <span className="bar-track" aria-hidden="true"><span className="priority-fill" style={{width: Math.min(100, share ?? 0) + '%'}} /></span>
+    </div>
+    <div>
+      <div className="measure"><span>Est. travel</span><strong>{estimatedMinutes} min</strong></div>
+      <span className="bar-track" aria-hidden="true"><span className="travel-fill" style={{width: estimatedMinutes / scale * 100 + '%'}} /></span>
+    </div>
+  </div>
+}
+
+const signed = (n: number) => n > 0 ? '+' + n : String(n)
 
 export function AllocationEvidence({ comparison, fixture }: { comparison: ComparisonData; fixture: boolean }) {
   const [offline, setOffline] = useState(false)
   const data = offline ? benchmark : comparison
 
+  const { priorityFirst: priority, firstComeFirstServed: fcfs } = data
+  const minutes = priority.estimatedMinutes - fcfs.estimatedMinutes
+  const urgent = priority.urgentBlanketsAllocated - fcfs.urgentBlanketsAllocated
+  const scale = Math.max(priority.estimatedMinutes, fcfs.estimatedMinutes, 1)
   return <section id="evidence" aria-labelledby="evidence-title" className="dashboard-section">
-    <SectionTitle id="evidence-title" title="Allocation evidence">Compare priority-based dispatch with first-come, first-served.</SectionTitle>
+    <SectionTitle id="evidence-title" title="Allocation evidence">Compare proposed allocations before delivery. Urgent shelters have critical or high priority.</SectionTitle>
     <div className="surface evidence">
       <div className="evidence-header">
         <div className="evidence-name"><span className="resource-icon"><BarChart3 size={21} aria-hidden="true" /></span><h3>{offline ? 'Offline synthetic benchmark' : 'Fixed scenario baseline'}</h3></div>
@@ -32,25 +48,16 @@ export function AllocationEvidence({ comparison, fixture }: { comparison: Compar
         ? '12 synthetic scenarios · proposed allocations and summed travel time.'
         : (fixture ? 'Local fixture' : 'AWS API') + ' · fixed comparison of initial proposed trips.'}</p>
       <div className="impact" aria-live="polite">
-        <div><strong>{offline ? '+85.7%' : '+' + (data.priorityFirst.urgentBlanketsAllocated - data.firstComeFirstServed.urgentBlanketsAllocated)}</strong>{offline ? 'urgent allocation' : 'urgent blankets'}</div>
-        <div><strong>+{data.priorityFirst.estimatedMinutes - data.firstComeFirstServed.estimatedMinutes} min</strong>additional travel</div>
+        <div><strong>{offline ? '+85.7%' : signed(urgent)}</strong>{offline ? 'urgent allocation' : 'urgent blankets'}</div>
+        <div><strong>{signed(minutes)} min</strong>travel difference</div>
       </div>
-      <div className="legend" aria-label="Chart legend"><span><i className="priority-fill" /> Priority first</span><span><i className="fcfs-fill" /> First come, first served</span></div>
-      <div className="chart" key={String(offline)}>
-        {metrics.map(({ key, label, unit }) => {
-          const priority = data.priorityFirst[key]
-          const fcfs = data.firstComeFirstServed[key]
-          const scale = Math.max(priority, fcfs, 1) * 1.08
-          return <div className="metric" key={key}>
-            <h4>{label}</h4>
-            <div className="bar-row"><span className="bar-track" aria-hidden="true"><span className="priority-fill" style={{ width: (priority / scale * 100) + '%' }} /></span><strong><span className="sr-only">Priority first </span>{priority} <small>{unit}</small></strong></div>
-            <div className="bar-row"><span className="bar-track" aria-hidden="true"><span className="fcfs-fill" style={{ width: (fcfs / scale * 100) + '%' }} /></span><strong><span className="sr-only">First come, first served </span>{fcfs} <small>{unit}</small></strong></div>
-          </div>
-        })}
+      <div className="strategies" key={String(offline)}>
+        <AllocationRow name="Priority first" values={priority} scale={scale}/>
+        <AllocationRow name="First come, first served" values={fcfs} scale={scale}/>
       </div>
       <p className="chart-note">{offline
         ? 'Priority first allocated 60 more urgent blankets and added 76 minutes of estimated travel across the benchmark.'
-        : 'Urgent means critical or high priority. Travel is estimated across proposed trips.'}</p>
+        : 'Percentages show the urgent share of proposed blankets.'}</p>
     </div>
   </section>
 }
