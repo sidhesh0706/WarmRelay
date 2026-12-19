@@ -9,7 +9,7 @@ import json
 import re
 from collections import Counter
 from datetime import datetime, timedelta, timezone
-from itertools import permutations
+from itertools import combinations, permutations
 from pathlib import Path
 
 from backend.warmrelay.domain import BUNDLE_SIZE, PRIORITY, allocation_plan
@@ -122,6 +122,8 @@ def check_plan(scenario, offers):
     pairs = set()
     for offer in offers:
         h, s = offer["hub"], offer["shelter"]
+        integer(h, 0, 1)
+        integer(s, 0, 2)
         require((h, s) not in pairs, "duplicate route")
         pairs.add((h, s))
         eta = scenario["routes"][h][s]
@@ -132,8 +134,34 @@ def check_plan(scenario, offers):
     require(min(stock + demand) >= 0, "stock or demand exceeded")
 
 
-def evaluate(scenario, request_order=(0, 1, 2)):
-    """Apply the existing policy, then cap its ordered output to one trip per eligible volunteer."""
+def constrained_priority(scenario, limit):
+    """Minimize the live policy's lexicographic objective over at most 64 route sets."""
+    hubs, shelters = scenario["hubs"], scenario["shelters"]
+    edges = sorted(
+        ((PRIORITY[shelters[s]["priority"]], shelters[s]["deadline"]), minutes, s, h)
+        for h, row in enumerate(scenario["routes"]) for s, minutes in enumerate(row)
+        if minutes is not None and minutes <= shelters[s]["deadline"]
+    )
+    tiers = sorted({edge[0] for edge in edges})
+
+    def feasible(plan):
+        supply = Counter(h for _, _, _, h in plan)
+        needs = Counter(s for _, _, s, _ in plan)
+        return (all(n * BUNDLE_SIZE <= hubs[h]["stock"] for h, n in supply.items())
+                and all(n * BUNDLE_SIZE <= shelters[s]["demand"] for s, n in needs.items()))
+
+    def score(plan):
+        counts = Counter(edge[0] for edge in plan)
+        return tuple(-counts[t] for t in tiers), sum(edge[1] for edge in plan), plan
+
+    plans = (plan for n in range(min(limit, len(edges)) + 1)
+             for plan in combinations(edges, n) if feasible(plan))
+    best = min(plans, key=score)
+    return [{"hub": h, "shelter": s, "minutes": minutes} for _, minutes, s, h in best]
+
+
+def evaluate(scenario, request_order=(0, 1, 2), *, legacy_cap=False):
+    """Replan binding priority batches. Greedy FCFS stops at the last available trip."""
     state = {
         "scenarioTime": START.isoformat(),
         "hubs": [
@@ -153,14 +181,17 @@ def evaluate(scenario, request_order=(0, 1, 2)):
         "runs": [],
     }
     result = {}
+    limit = eligible(scenario)
     for policy in POLICIES:
         unconstrained = allocation_plan(state, first_come=policy == "firstComeFirstServed")
-        assigned = unconstrained[:eligible(scenario)]
         offers = [
             {"hub": int(run["hubId"][1:]), "shelter": int(run["shelterId"][1:]),
              "minutes": run["estimatedMinutes"]}
-            for run in assigned
+            for run in unconstrained[:limit]
         ]
+        # An optimum that already fits remains optimal under the extra constraint.
+        if policy == "priorityFirst" and not legacy_cap and 0 < limit < len(unconstrained):
+            offers = constrained_priority(scenario, limit)
         check_plan(scenario, offers)
         urgent = sum(scenario["shelters"][offer["shelter"]]["priority"] != "STANDARD" for offer in offers)
         result[policy] = {

@@ -1,0 +1,142 @@
+{
+  "arrivalCounts": {
+    "CRITICAL HIGH STANDARD": 83,
+    "CRITICAL STANDARD HIGH": 83,
+    "HIGH CRITICAL STANDARD": 84,
+    "HIGH STANDARD CRITICAL": 83,
+    "STANDARD CRITICAL HIGH": 84,
+    "STANDARD HIGH CRITICAL": 83
+  },
+  "baseline": {
+    "equalVolumeAndUrgencyTravel": {
+      "losses": 15,
+      "ties": 357,
+      "wins": 21
+    },
+    "legacyMinutes": 16396,
+    "totals": {
+      "firstComeFirstServed": {
+        "estimatedMinutes": 16005,
+        "totalBlanketsAllocated": 7740,
+        "urgentBlanketsAllocated": 5030
+      },
+      "priorityFirst": {
+        "estimatedMinutes": 16249,
+        "totalBlanketsAllocated": 7790,
+        "urgentBlanketsAllocated": 6100
+      }
+    },
+    "vsFcfs": {
+      "estimatedMinutes": {
+        "losses": 72,
+        "ties": 359,
+        "wins": 69
+      },
+      "totalBlanketsAllocated": {
+        "losses": 0,
+        "ties": 495,
+        "wins": 5
+      },
+      "urgentBlanketsAllocated": {
+        "losses": 0,
+        "ties": 395,
+        "wins": 105
+      }
+    },
+    "vsLegacyCap": {
+      "estimatedMinutes": {
+        "losses": 0,
+        "ties": 491,
+        "wins": 9
+      },
+      "totalBlanketsAllocated": {
+        "losses": 0,
+        "ties": 500,
+        "wins": 0
+      },
+      "urgentBlanketsAllocated": {
+        "losses": 0,
+        "ties": 500,
+        "wins": 0
+      }
+    }
+  },
+  "count": 500,
+  "coverage": {
+    "aggregateStockShortageCases": 300,
+    "capacityLimitedCases": 258,
+    "closedRoadCases": 337,
+    "fragmentedStockCases": 237,
+    "lateRoadCases": 367,
+    "noEligibleVolunteerCases": 20,
+    "priorityCounts": {
+      "CRITICAL": 500,
+      "HIGH": 500,
+      "STANDARD": 500
+    },
+    "prioritySortedRequestCases": 83
+  },
+  "disruptionCounts": {
+    "cancellation": 100,
+    "closure": 100,
+    "delay": 100,
+    "none": 100,
+    "shortage": 100
+  },
+  "scripted": {
+    "equalVolumeAndUrgencyTravel": {
+      "losses": 11,
+      "ties": 374,
+      "wins": 18
+    },
+    "legacyMinutes": 14475,
+    "totals": {
+      "firstComeFirstServed": {
+        "estimatedMinutes": 14299,
+        "totalBlanketsAllocated": 6690,
+        "urgentBlanketsAllocated": 4380
+      },
+      "priorityFirst": {
+        "estimatedMinutes": 14367,
+        "totalBlanketsAllocated": 6730,
+        "urgentBlanketsAllocated": 5360
+      }
+    },
+    "vsFcfs": {
+      "estimatedMinutes": {
+        "losses": 58,
+        "ties": 376,
+        "wins": 66
+      },
+      "totalBlanketsAllocated": {
+        "losses": 0,
+        "ties": 496,
+        "wins": 4
+      },
+      "urgentBlanketsAllocated": {
+        "losses": 0,
+        "ties": 405,
+        "wins": 95
+      }
+    },
+    "vsLegacyCap": {
+      "estimatedMinutes": {
+        "losses": 0,
+        "ties": 494,
+        "wins": 6
+      },
+      "totalBlanketsAllocated": {
+        "losses": 0,
+        "ties": 500,
+        "wins": 0
+      },
+      "urgentBlanketsAllocated": {
+        "losses": 0,
+        "ties": 500,
+        "wins": 0
+      }
+    }
+  },
+  "seed": 20261219,
+  "sourceSha256": "32e27fb871a8c099f3f02ca4104a51c9837322878483b0ad5bd4661e40372b56"
+}

@@ -158,6 +158,20 @@ class TransactionTests(unittest.TestCase):
         self.assertEqual(self.send(publication())[1]["error"]["code"], "STALE_VERSION")
         self.committed(0)
 
+    def test_same_key_racing_different_actions_replays_only_the_winner(self):
+        run = self.send(publication())[1]["run"]["id"]
+        self.send(action(run))
+        cancel, pickup = action(run, "CANCEL", 2), action(run, "PICK_UP", 2)
+        pickup["headers"] = cancel["headers"]
+        success, conflict = self.race(cancel, pickup)
+        self.assertEqual(success[0], 200)
+        self.assertEqual((conflict[0], conflict[1]["error"]["code"]), (409, "IDEMPOTENCY_KEY_REUSED"))
+        winner, loser = (cancel, pickup) if success[1]["run"]["status"] == "CANCELLED" else (pickup, cancel)
+        self.assertEqual(self.send(winner), success)
+        self.assertEqual(self.send(loser), conflict)
+        self.assertEqual(self.repo.read()["runs"], [success[1]["run"]])
+        self.committed(3)
+
     def test_lost_commit_reply_recovered_by_same_key(self):
         self.db.fault = "lost reply"
         request = publication()
