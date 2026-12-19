@@ -266,3 +266,8 @@ input[type=radio],input[type=checkbox],.auto-refresh { cursor: pointer; }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none!important; transition:none!important; }
 }
+.lab-entry { display:flex; align-items:center; gap:12px; border:1px solid #a9c7c3; background:#e8f2ef; color:#174451; border-radius:9px; text-decoration:none; padding:13px; margin-top:21px; }
+.lab-entry > span { flex:1; display:grid; gap:3px; }
+.lab-entry small { font-size:.8rem; font-weight:500; }
+.lab-entry:hover { background:#dcebe7; }
+.lab-entry strong { font-size:.94rem; }

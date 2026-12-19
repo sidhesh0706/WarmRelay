@@ -86,7 +86,7 @@ function Workspace({ relay, onLogout, onExpired }: {
       <Brand />
       {board && <nav aria-label="Dashboard sections">{(coordinator ? coordinatorNav : volunteerNav).filter(item => item.id !== 'evidence' || board.comparison).map(({ id, label, icon: Icon }) =>
         <a key={id} href={`#${id}`}><Icon size={16} aria-hidden="true" />{label}</a>,
-      )}</nav>}
+      )}<a href="?lab=1" target="_blank" rel="noopener noreferrer">Scenario Lab<span className="sr-only"> (opens in a new tab)</span></a></nav>}
       <div className="topbar-actions">
         <SourceBadge fixture={fixture} />
         {board && <span className="account-tag"><span className="account-avatar" aria-hidden="true">{coordinator ? 'C' : 'V'}</span><span>{board.viewer.userId}<small>{coordinator ? 'Coordinator' : 'Volunteer'}</small></span></span>}

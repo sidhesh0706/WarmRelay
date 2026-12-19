@@ -1,0 +1,80 @@
+import copy
+import json
+import unittest
+from pathlib import Path
+
+from scripts.scenario_lab import build, compile_case, evaluate, validate
+
+
+def example():
+    return {
+        "name": "Test scenario",
+        "hubs": [{"stock": 10}, {"stock": 6}],
+        "shelters": [
+            {"demand": 10, "priority": "STANDARD", "deadline": 40},
+            {"demand": 10, "priority": "HIGH", "deadline": 30},
+            {"demand": 10, "priority": "CRITICAL", "deadline": 25},
+        ],
+        "routes": [[7, 13, 18], [15, 8, 11]],
+        "volunteers": [{"available": True, "capacity": 10}],
+        "disruption": {"type": "closure", "hub": 0, "shelter": 2, "value": 0},
+    }
+
+
+class ScenarioLabTests(unittest.TestCase):
+    def test_published_artifact_reproduces(self):
+        root = Path(__file__).resolve().parents[1]
+        artifact = json.loads((root / "frontend/src/scenario-lab/dataset.json").read_text(encoding="utf-8"))
+        folder = root / "data/scenario-lab"
+        pilot = bool(artifact["provenance"].get("datasetId"))
+        source = folder / ("pilot.jsonl" if pilot else "preview.jsonl")
+        provenance = folder / ("provenance.json" if pilot else "preview-provenance.json")
+        rows = [json.loads(line) for line in source.read_text(encoding="utf-8-sig").splitlines() if line.strip()]
+        self.assertEqual(artifact, build(rows, json.loads(provenance.read_text(encoding="utf-8-sig"))))
+
+    def test_policy_and_disruption_results(self):
+        scenario = example()
+        case = compile_case(validate(scenario))
+        original = case["variants"]["baseline"]["policies"]
+        self.assertEqual(original["priorityFirst"]["urgentBlanketsAllocated"], 10)
+        self.assertEqual(original["priorityFirst"]["estimatedMinutes"], 18)
+        self.assertEqual(original["firstComeFirstServed"]["urgentBlanketsAllocated"], 0)
+        self.assertEqual(original["firstComeFirstServed"]["estimatedMinutes"], 7)
+        closure = case["variants"]["scripted"]["policies"]
+        self.assertEqual(closure["priorityFirst"]["estimatedMinutes"], 13)
+        for plan in case["variants"]["cancellation-0"]["policies"].values():
+            self.assertEqual(plan["totalBlanketsAllocated"], 0)
+            self.assertEqual(plan["uncappedTrips"], 1)
+        self.assertEqual(scenario, example())
+
+    def test_schema_dedup_and_reproducibility(self):
+        sample = example()
+        duplicate = {**sample, "name": "Renamed"}
+        bad = copy.deepcopy(sample)
+        bad["routes"][0][0] = True
+        invalid = copy.deepcopy(sample)
+        invalid["hubs"].append({"stock": 10})
+        rows = [sample, duplicate, bad, invalid]
+        first = build(rows, {"provider": "Test"})
+        self.assertEqual(first, build(rows, {"provider": "Test"}))
+        self.assertEqual(first["validation"]["received"], 4)
+        self.assertEqual(first["validation"]["accepted"], 1)
+        self.assertEqual(len(first["validation"]["rejected"]), 3)
+
+    def test_available_volunteer_cap_and_invariants(self):
+        sample = example()
+        sample["hubs"] = [{"stock": 40}, {"stock": 40}]
+        sample["volunteers"].append({"available": True, "capacity": 9})
+        sample["volunteers"].append({"available": False, "capacity": 20})
+        for plan in evaluate(sample).values():
+            self.assertEqual(len(plan["offers"]), 1)
+            self.assertEqual(plan["uncappedTrips"], 3)
+        for variant in compile_case(sample)["variants"].values():
+            for plan in variant["policies"].values():
+                self.assertEqual(plan["totalBlanketsAllocated"], 10 * len(plan["offers"]))
+                self.assertLessEqual(plan["urgentBlanketsAllocated"], plan["totalBlanketsAllocated"])
+                self.assertEqual(plan["estimatedMinutes"], sum(o["minutes"] for o in plan["offers"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

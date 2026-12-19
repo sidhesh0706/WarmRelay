@@ -19,6 +19,7 @@ test('desktop sign-in, tablet network and phone volunteer empty state are access
   await context.route('**/*', route =>
     new URL(route.request().url()).origin === 'http://localhost:5174' ? route.continue() : route.abort())
   await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Sign in to WarmRelay' })).toBeVisible()
   await audit(page)
 
   async function enter(role: RegExp) {
