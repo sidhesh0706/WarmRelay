@@ -1,4 +1,4 @@
-import type { Board, Run } from './relay'
+import type { Board, DemandResult, Run } from './relay'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -55,7 +55,7 @@ export function isRun(value: unknown): value is Run {
         && hasText(value.assigneeUserId))
 }
 
-export function isDemandResult(value: unknown) {
+export function isDemandResult(value: unknown): value is DemandResult {
   return isRecord(value) && isShelter(value.shelter)
     && Array.isArray(value.withdrawnOfferIds) && value.withdrawnOfferIds.every(hasText)
     && (value.recommendation === null || isRecommendation(value.recommendation))

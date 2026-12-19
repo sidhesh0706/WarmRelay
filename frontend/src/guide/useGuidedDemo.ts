@@ -105,7 +105,7 @@ function batchFor(state: GuideState): Batch {
   throw new RelayError(409, 'INVALID_TRANSITION')
 }
 
-function raceResult(batch: Batch, results: PromiseSettledResult<void>[], snapshots: Snapshots): RaceResult {
+function raceResult(batch: Batch, results: PromiseSettledResult<unknown>[], snapshots: Snapshots): RaceResult {
   const accepted = results.findIndex(result => result.status === 'fulfilled')
   const rejected = results.findIndex(result => result.status === 'rejected')
   const failure = results[rejected]

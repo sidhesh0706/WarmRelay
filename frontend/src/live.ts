@@ -150,7 +150,7 @@ export const liveRelay: Relay = {
     const response = await request(operation.path, signal, operation)
     if (operation.kind === 'DEMAND') {
       if (!isDemandResult(response)) throw new RelayError(0, 'INVALID_RESPONSE')
-      return
+      return response
     }
     if (!response || !isRun((response as { run?: unknown }).run)) throw new RelayError(0, 'INVALID_RESPONSE')
   },

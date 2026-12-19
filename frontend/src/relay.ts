@@ -58,6 +58,12 @@ export interface Run {
   assigneeUserId: string | null
 }
 
+export interface DemandResult {
+  shelter: Shelter
+  withdrawnOfferIds: string[]
+  recommendation: Recommendation | null
+}
+
 export interface Board {
   viewer: Viewer
   hubs: Hub[]
@@ -84,7 +90,7 @@ export interface Operation {
 export interface Relay {
   source: 'live' | 'fixture'
   getState(signal: AbortSignal): Promise<BoardSnapshot>
-  send(operation: Operation, scope: string, signal: AbortSignal): Promise<void>
+  send(operation: Operation, scope: string, signal: AbortSignal): Promise<void | DemandResult>
   resetFixture?(scope: string): Promise<void>
 }
 

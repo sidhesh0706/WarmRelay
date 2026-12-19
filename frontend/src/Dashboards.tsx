@@ -1,7 +1,7 @@
 import { Home, Warehouse, PackageOpen, LockKeyhole, Siren, PackageCheck } from 'lucide-react'
 import { Network } from './Network'
 import { AllocationEvidence } from './Comparison'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { actionOperation, demandOperation } from './relay'
 import type { Board, Operation, OperationKind, Priority, Run, Shelter } from './relay'
 import { Empty, IntakeTime, RunCard, SectionTitle } from './ui'
@@ -22,32 +22,43 @@ function DemandEditor({ shelter, disabled, submit }: {
 }) {
   // Keep the version the coordinator actually saw, even while the board polls.
   const [draft, setDraft] = useState<Shelter | null>(null)
+  const description = useId()
+  const [amount, setAmount] = useState('')
+  function load() {
+    setDraft(shelter)
+    setAmount(String(shelter.unallocated + shelter.incoming))
+  }
   if (!draft) return <button type="button" className="button button-secondary" disabled={disabled}
-    aria-label={`Edit demand for ${shelter.name}`} onClick={() => setDraft(shelter)}>Edit demand</button>
+    aria-label={`Edit demand for ${shelter.name}`} onClick={load}>Edit demand</button>
 
-  const stale = draft.demandVersion !== shelter.demandVersion
+  const remaining = Number(amount) - shelter.incoming
+  const valid = amount !== '' && Number.isInteger(remaining) && remaining >= 0 && Number(amount) <= 10000
+  const stale = (draft.demandVersion ?? 0) !== (shelter.demandVersion ?? 0)
   return <form className="demand-editor" aria-label={`Demand for ${shelter.name}`} onSubmit={event => {
     event.preventDefault()
-    if (stale || disabled) return
+    if (!valid || stale || disabled) return
     const fields = new FormData(event.currentTarget)
     submit(demandOperation(draft, Number(fields.get('outstanding')), fields.get('priority') as Priority))
     setDraft(null)
   }}>
     <label className="input-label">Outstanding blankets
       <input type="number" name="outstanding" min={shelter.incoming} max={10000} step={1} required
-        defaultValue={draft.unallocated + draft.incoming}/>
+        autoFocus inputMode="numeric" aria-describedby={description} value={amount} onChange={event => setAmount(event.target.value)}/>
     </label>
     <label className="input-label">Urgency
-      <select name="priority" defaultValue={draft.priority}>
+      <select key={draft.demandVersion ?? 0} name="priority" defaultValue={draft.priority}>
         <option value="CRITICAL">Critical</option>
         <option value="HIGH">High</option>
         <option value="STANDARD">Standard</option>
       </select>
     </label>
-    <p className="intro">Include {shelter.incoming} incoming blankets. Exclude completed deliveries.
-      Saving may withdraw open offers across the network. Assigned trips stay in place.</p>
-    {stale && <p role="alert">Demand changed. Close and reopen this editor for current values.</p>}
-    <div><button className="button button-primary" disabled={disabled || stale}>Save demand</button>
+    <div className="demand-math" id={description} aria-live="polite">
+      <strong>{shelter.incoming} incoming protected</strong>
+      {valid ? <span>{remaining} left to allocate</span> : <span>Enter a whole number from {shelter.incoming} to 10,000.</span>}
+    </div>
+    <p>Include incoming blankets and exclude completed deliveries. Saving can withdraw open offers across the network.</p>
+    {stale && <p role="alert">Demand changed. <button type="button" className="button button-secondary" onClick={load}>Load latest values</button></p>}
+    <div className="demand-actions"><button className="button button-primary" disabled={!valid || disabled || stale}>Save demand</button>
       <button type="button" className="button button-quiet" onClick={() => setDraft(null)}>Close</button></div>
   </form>
 }
@@ -92,6 +103,7 @@ export function Coordinator({ board, busy, disabled, submit, fixture }: Dashboar
               <div><dt>Incoming</dt><dd>{place.incoming}</dd></div>
               <div><dt>Delivered</dt><dd>{place.delivered}</dd></div>
             </dl>
+            {!fixture && place.incoming > 0 && <strong className="protected-trip"><LockKeyhole size={16} aria-hidden="true"/>Active delivery protected · minimum {place.incoming} outstanding</strong>}
             {!fixture && submit && <DemandEditor shelter={place} disabled={disabled} submit={submit}/>}
           </article>)}
           {!shelters.length && <Empty>No shelters to display.</Empty>}
