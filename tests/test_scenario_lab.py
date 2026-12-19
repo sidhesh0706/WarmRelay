@@ -22,6 +22,35 @@ def example():
 
 
 class ScenarioLabTests(unittest.TestCase):
+    def test_one_driver_can_use_hub_previously_saved_for_high(self):
+        sample = example()
+        sample["hubs"][1]["stock"] = 10
+        sample["shelters"][1]["deadline"] = 8
+        # Only hub 1 can reach HIGH on time. With two drivers, save it for HIGH.
+        single = evaluate(sample)["priorityFirst"]
+        self.assertEqual(evaluate(sample, legacy_cap=True)["priorityFirst"]["estimatedMinutes"], 18)
+        self.assertEqual(single["uncappedTrips"], 2)
+        self.assertEqual(single["offers"], [{"hub": 1, "shelter": 2, "minutes": 11}])
+        sample["volunteers"].append({"available": True, "capacity": 10})
+        self.assertEqual(evaluate(sample)["priorityFirst"]["offers"], [
+            {"hub": 0, "shelter": 2, "minutes": 18},
+            {"hub": 1, "shelter": 1, "minutes": 8},
+        ])
+
+    def test_earlier_deadline_then_travel_then_stable_pair(self):
+        sample = example()
+        sample["hubs"][1]["stock"] = 10
+        for shelter in sample["shelters"]:
+            shelter["priority"] = "HIGH"
+        sample["routes"] = [[7, 7, 25], [7, 7, 26]]
+        self.assertEqual(evaluate(sample)["priorityFirst"]["estimatedMinutes"], 25)
+        sample["shelters"][2]["deadline"] = 24
+        self.assertEqual(evaluate(sample)["priorityFirst"]["offers"], [
+            {"hub": 0, "shelter": 1, "minutes": 7}])
+        sample["shelters"][0]["deadline"] = 30
+        self.assertEqual(evaluate(sample)["priorityFirst"]["offers"], [
+            {"hub": 0, "shelter": 0, "minutes": 7}])
+
     def test_published_artifact_reproduces(self):
         root = Path(__file__).resolve().parents[1]
         artifact = json.loads((root / "frontend/src/scenario-lab/dataset.json").read_text(encoding="utf-8"))

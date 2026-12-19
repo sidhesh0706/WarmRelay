@@ -74,3 +74,22 @@ class HttpContractTests(unittest.TestCase):
         self.assertEqual(handle(request, self.repo)["statusCode"], 401)
         del request["requestContext"]["authorizer"]
         self.assertEqual(handle(request, self.repo)["statusCode"], 401)
+
+    def test_ambiguous_or_missing_role_cannot_publish(self):
+        for groups in ([], None, ["OTHER"], ["VOLUNTEER", "COORDINATOR"], "[COORDINATOR, VOLUNTEER]"):
+            with self.subTest(groups=groups):
+                status, body = self.call("POST", "/v1/runs", "coord-01", groups,
+                                         {"hubId": "hub-01", "shelterId": "shelter-01"})
+                self.assertEqual((status, body["error"]["code"]), (403, "FORBIDDEN"))
+        self.assertEqual(self.repo.state, initial_state())
+
+    def test_missing_or_malformed_key_is_rejected_before_publish(self):
+        for headers in ({}, {"Idempotency-Key": "invalid"}):
+            request = event("POST", "/v1/runs", "coord-01", "COORDINATOR",
+                            {"hubId": "hub-01", "shelterId": "shelter-01"})
+            request["headers"] = headers
+            result = handle(request, self.repo)
+            self.assertEqual(result["statusCode"], 400)
+            self.assertEqual(json.loads(result["body"])["error"]["code"], "INVALID_REQUEST")
+            self.assertEqual(result["headers"]["cache-control"], "no-store")
+        self.assertEqual(self.repo.state, initial_state())

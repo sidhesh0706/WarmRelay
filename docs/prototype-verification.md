@@ -95,3 +95,20 @@ Independent browser acceptance against the new public Amplify release verified:
 A strongly consistent DynamoDB state read before deployment and after the final browser check produced the same full snapshot SHA-256. The shared generation and revision, physical stock, demand, and runs were unchanged (revision 0, no runs, 16 available). The backend CloudFormation stack remains UPDATE_COMPLETE and the hosted CORS origin is retained.
 
 The integrated public prototype is ready for the final recording and submission.
+
+## Volunteer capacity review on December 19, 2026
+
+This branch was evaluated locally against main `e64e3fc`. The hosted job 2 results above describe the earlier release. This review made no deployment, AWS API calls, inventory changes or paid generation requests.
+
+| Review area | Evidence and limits |
+| --- | --- |
+| Planning | [Scenario Lab results](scenario-lab.md#seeded-evaluation) cover the new capacity constraint, FCFS and the previous cap. Both plans matched an independent test oracle. The 12 live-policy fixtures still produce 130 vs 70 urgent blankets, 170 each total, and 220 vs 144 summed minutes. |
+| Authentication | Reviewed the configured gateway issuer and audience, admin-only accounts, access-token check and single-role gate. New handler tests reject missing or ambiguous roles and malformed or absent UUIDs. The intercepted browser flow checks SRP requests, access tokens, forced refresh, session expiry, sign-out and clearing the tab's access token. No real Cognito tokens were issued during this review. |
+| Transactions | Reviewed consistent reads, generation and revision checks, atomic receipt insertion and bounded conflict retries. New synchronized test races cancellation and pickup with the same key. The loser receives 409 IDEMPOTENCY_KEY_REUSED and only the winning response replays. All ten transaction tests passed in 25 further repetitions (250 simulated executions). |
+| Recovery | Local tests cover a lost commit reply, generation change, concurrent claims and restoration, 429/503/network retries with the same body and UUID across reload, malformed state and forbidden writes. The guided flow still uses isolated IndexedDB records. |
+| Frontend | TypeScript and Vite production build passed with the public configuration. The lazy Lab JS chunk was 455.51 kB (22.28 kB gzip). Only aggregate seeded results are bundled. The 500 raw inputs stay outside the frontend. The lockfile audit via npm reported zero known vulnerabilities at review time. |
+| Accessibility | The local Edge suite checked keyboard dataset selection, accessible names, axe scans and layout down to 320 px. The seeded view exercised original and disrupted results, pilot order trials and the alternate route in pilot case 2 with no console warnings, page errors or external requests. Automated checks cover selected states only. |
+
+All 48 Python tests and all seven Playwright tests passed. Run the [reproduction commands](scenario-lab.md#validation-and-reproducibility) with Python 3.13 and the pinned SDK. For installed Edge on Windows, set `$env:WARMRELAY_BROWSER_CHANNEL='msedge'` before `npm test`.
+
+The review found no critical reason to change the deployed allocator, v1 contract, authentication or persistence. Retain the [single-snapshot and reset limits](backend-intelligence.md#limits). The Lab assumes interchangeable drivers and a single dispatch wave. Driver locations, multiple trips, larger networks and field validation remain future work.

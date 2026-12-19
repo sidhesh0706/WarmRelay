@@ -4,6 +4,61 @@ import { screenshot } from './screenshot'
 
 const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 
+test('seeded evaluation stays separate from the pilot and its order trials', async ({ page, baseURL }) => {
+  const errors: string[] = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('console', message => {
+    if (['warning', 'error'].includes(message.type())) errors.push(message.text())
+  })
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url())
+    if (url.origin === new URL(baseURL!).origin) return route.continue()
+    errors.push(url.origin)
+    return route.abort()
+  })
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await page.goto('/?lab=1')
+  await expect(page).toHaveURL(/\/\?lab=1$/)
+  await expect(page).toHaveTitle(/WarmRelay/)
+  // Two drivers after a closure. The old truncated plan used 25 minutes for shelter 2.
+  await page.getByRole('button', { name: 'Next scenario' }).click()
+  await page.getByLabel('Conditions', { exact: true }).selectOption('closure-1-0')
+  await expect(page.locator('.lab-assignment')).toContainText('2 planned trips')
+  await expect(page.locator('.lab-route-grid button').filter({ hasText: 'C2 → S2' })).toContainText('12 min · planned')
+  await expect(page.locator('.lab-route-grid button').filter({ hasText: 'C1 → S2' })).not.toContainText('planned')
+  const panel = page.getByRole('region', { name: 'Offline benchmark' })
+  const button = (name: string) => panel.getByRole('button', { name, exact: true })
+  await expect(panel).toContainText('61 pilot scenarios')
+  await button('Request order').click()
+  await expect(panel).toContainText('366 order trials')
+  await button('Seeded evaluation').focus()
+  await page.keyboard.press('Enter')
+  await expect(panel).toContainText('500 seeded scenarios')
+  await expect(button('Request order')).toHaveCount(0)
+  await expect(panel).toContainText('105 priority higher')
+  await expect(panel).toContainText('more in 72')
+  await expect(panel).toContainText('saved 147 minutes')
+  await screenshot(page, 'seeded-desktop.png', '.lab-benchmark')
+  await page.addScriptTag({ path: axePath })
+  expect(await page.evaluate(async () => {
+    const { axe } = window as typeof window & { axe: typeof import('axe-core') }
+    return (await axe.run()).violations.map(v => v.id)
+  })).toEqual([])
+  await button('Disrupted').click()
+  await expect(panel).toContainText('95 priority higher')
+  await expect(panel).toContainText('saved 108 minutes')
+  for (const width of [820, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+    if (width === 390) await screenshot(page, 'seeded-mobile.png', '.lab-benchmark')
+  }
+  await button('Adaption pilot').click()
+  await expect(button('Disrupted')).toHaveAttribute('aria-pressed', 'true')
+  await expect(panel).toContainText('61 pilot scenarios')
+  await expect(page.locator('vite-error-overlay')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
 test('Scenario Lab experiments remain offline and do not modify the fixture', async ({ page, context, baseURL }) => {
   const external: string[] = []
   await context.route('**/*', route => {

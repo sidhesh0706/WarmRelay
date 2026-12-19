@@ -106,6 +106,13 @@
 .lab-quality-note { margin-top:14px; padding:11px 14px; border-left:3px solid #b77a2b; background:#fff4df; font-size:.82rem; color:#6c4b1e; line-height:1.5; }
 .lab-outcomes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-top:1px solid var(--line); padding-top:16px; margin-top:16px; gap:10px; color:var(--muted); font-size:.86rem; }
 .lab-outcomes strong { display:block; font:800 1.65rem/1.3 'Manrope Variable',sans-serif; color:var(--ink); }
+.lab-outcomes h3 { grid-column:1/-1; color:var(--ink); font-size:.9rem; }
+.lab-outcomes + .lab-caption { margin-top:14px; display:grid; gap:6px; }
+@media(max-width:580px) {
+  .lab-benchmark .lab-policy { width:100%; }
+  .lab-benchmark .lab-policy button { padding-inline:5px; }
+  .lab-comparison-head strong { white-space:normal; }
+}
 .lab-method-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; margin:20px 0; }
 .lab-method h3 { font-size:1rem; margin-bottom:7px; }
 .lab-method p,.lab-method li { font-size:.85rem; color:var(--muted); line-height:1.55; }
