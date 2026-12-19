@@ -65,3 +65,20 @@ Observed hosted POST status sequence: 201, 200, 409, 200, 201, 200, 200, 200.
 An independent strongly consistent DynamoDB audit matched exactly seven committed operation receipts (revisions 1 through 7) against expected actors, operations, HTTP status, run IDs, statuses and versions. Both runs, counters and reservation totals matched the observed UI results. The rejected claim produced no receipt. The operator then restored a new generation with revision 0, 16 available, zero runs and the original shelter demand. All seven audit receipts were retained. A fresh browser visit to the public URL signed in and confirmed the restored coordinator dashboard.
 
 **Current state:** Public hosting and backend ready, complete hosted workflow verified, demo reset for recording. Remaining work is video recording, short write-up and submission.
+
+
+## Final judge feature integration
+
+PRs #5 (UI refinement), #6 (Scenario Lab) and #7 (guided judge walkthrough) were merged into main at integration commit `2945cb61d694562acb797743e4d2f59c478751f3`. The three overlapping frontend files were reconciled to preserve the richer allocation view, sandbox entry, Scenario Lab link and guided walkthrough. The backend modules, infrastructure template and v1 API contract remained identical.
+
+Independent verification of the combined code:
+
+- 40 Python tests passed, including exact regeneration of the Scenario Lab artifact.
+- 6 Playwright browser tests passed, including accessibility, real contract shape via intercepted AWS requests, local race/cancellation, single-tab role switching, Scenario Lab isolation, and independent guided walkthroughs.
+- TypeScript and Vite production build passed. Git history and candidate source were scanned for credential-like patterns and actual demo passwords, with zero matches.
+- The combined production bundle was served locally. All three real Cognito users signed in and loaded their role-specific boards over AWS. The complete guided walkthrough and Scenario Lab disruption/request-order controls worked. The offline browser context made no external requests, the authenticated browser made no mutation requests, and the AWS coordinator board was unchanged across the check.
+- The new static Amplify archive contains 17 verified output files and has SHA-256 `f8382bea1550d394709e3a94e75b0d836abc329ffd6d60920af026521b8406fd`.
+
+The password-free guided experience is available at `/?guide=1`, and Scenario Lab at `/?lab=1` once this release is hosted. The walkthrough is an isolated synthetic browser scenario. Scenario Lab reports 61 accepted of 100 generated fictional inputs, 39 rejected, and 366 derived request-order trials. The [Scenario Lab evidence](scenario-lab.md) documents the sampling imbalance, validation, limits and reproducible metrics. These are offline results, separate from the genuine AWS hosted workflow established above.
+
+The previous public hosted deployment remained reachable during verification. Publishing the integrated frontend release is pending AWS operator reauthentication.
