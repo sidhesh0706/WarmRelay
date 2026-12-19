@@ -1,5 +1,5 @@
 import { BarChart3, CircleAlert, History, LayoutDashboard, LoaderCircle, LogOut, PackageOpen, RefreshCw, RotateCcw, Truck, Warehouse } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { Coordinator, Volunteer } from './Dashboards'
 import { fixtureAccounts, fixtureRelay } from './fixture'
 import type { FixtureAccount } from './fixture'
@@ -21,7 +21,16 @@ function restoreSession(): Session | null {
   return fixtureAccounts.some(account => account.id === stored) ? stored : null
 }
 
+const GuidedDemo = lazy(() => import('./guide/GuidedDemo').then(module => ({ default: module.GuidedDemo })))
+
 export function App() {
+  if (new URLSearchParams(location.search).has('guide')) {
+    return <Suspense fallback={<main className="signout-progress"><h1 role="status">Opening the guided demo…</h1></main>}><GuidedDemo /></Suspense>
+  }
+  return <SessionApp />
+}
+
+function SessionApp() {
   const [session, setSession] = useState<Session | null>(restoreSession)
   const [signInMessage, setSignInMessage] = useState('')
   const [signingOut, setSigningOut] = useState(false)
@@ -134,6 +143,7 @@ function Workspace({ relay, onLogout, onExpired, onSwitch }: {
           : <Volunteer board={board} busy={busy} pending={pending} disabled={disabled} submit={operation => void controller.submit(operation)} />)}
         {fixture && <div className="fixture-banner">
           <span>Local fixture · shared across tabs</span>
+          <a className="button button-quiet guide-fixture-link" href="?guide=1" target="_blank" rel="noopener noreferrer">Guided demo <span className="sr-only">(opens in a new tab)</span></a>
           {relay.resetFixture && board && <button type="button" className="button button-quiet" disabled={disabled} onClick={() => setConfirmReset(value => !value)}>
             <RotateCcw size={15} aria-hidden="true" /> Reset fixture
           </button>}

@@ -11,7 +11,7 @@ interface DashboardProps {
   busy: OperationKind | 'reset' | null
   pending: Operation | null
   disabled: boolean
-  submit: (operation: Operation) => void
+  submit?: (operation: Operation) => void
 }
 
 export function Coordinator({ board, busy, disabled, submit, fixture }: DashboardProps & { fixture: boolean }) {
@@ -78,7 +78,7 @@ export function Volunteer({ board, busy, pending, disabled, submit }: DashboardP
   const cards = (items: Run[]) => <div className="run-grid">
     {[...items].reverse().map(run => <RunCard key={run.id} run={run} volunteerId={viewer.userId}
       busy={busy && pending?.path === `/v1/runs/${encodeURIComponent(run.id)}/actions` ? pending.kind : undefined} disabled={disabled}
-      onAction={action => submit(actionOperation(run, action))} />)}
+      onAction={submit ? action => submit(actionOperation(run, action)) : undefined} />)}
   </div>
 
   const activeSection = (

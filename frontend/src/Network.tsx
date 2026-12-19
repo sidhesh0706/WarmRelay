@@ -37,7 +37,7 @@ interface Props {
   board: Board
   disabled: boolean
   publishing: boolean
-  submit: (operation: Operation) => void
+  submit?: (operation: Operation) => void
 }
 
 export function Network({ board, disabled, publishing, submit }: Props) {
@@ -123,9 +123,9 @@ export function Network({ board, disabled, publishing, submit }: Props) {
           <p>{recommendation.reason}</p>
           <IntakeTime at={shelter.intakeCutoffAt}/>
         </div>
-        <button className="button publish-button" disabled={disabled} onClick={() => submit(publishOperation(recommendation))}>
+        {submit && <button className="button publish-button" disabled={disabled} onClick={() => submit(publishOperation(recommendation))}>
           {publishing ? 'Publishing…' : 'Publish offer'}<ArrowRight size={18}/>
-        </button>
+        </button>}
       </> : <>
         {!current && <p>Check available stock and outstanding shelter needs below. Refresh to check for new recommendations.</p>}
         {current && <Timeline status={current.status} />}

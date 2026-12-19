@@ -61,6 +61,11 @@ export function SignIn({ message, onLive, onFixture }: SignInProps) {
 
     <section className="sign-in-panel" aria-labelledby="sign-in-title">
       <div className="sign-in-content">
+        <a className="guide-entry" href="?guide=1">
+          <FlaskConical size={22} aria-hidden="true"/>
+          <span><strong>Try the guided demo</strong><small>Explore the complete workflow without an account</small></span>
+          <ArrowRight size={19} aria-hidden="true"/>
+        </a>
         <h2 id="sign-in-title">{fixture ? 'Explore the sandbox' : 'Sign in to WarmRelay'}</h2>
         <p className="intro">{fixture ? 'Start as coordinator, publish an offer, then switch to a volunteer to deliver it.' : 'Use your AWS Cognito account to coordinate or deliver blankets.'}</p>
         <button type="button" className="mode-link" disabled={busy} onClick={() => { setFixture(!fixture); setError('') }}>
