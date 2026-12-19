@@ -4,7 +4,7 @@ import json
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
-from threading import Barrier, Lock
+from threading import Barrier, Event, Lock
 from unittest.mock import patch
 
 from botocore.exceptions import ClientError, ReadTimeoutError
@@ -203,6 +203,51 @@ class TransactionTests(unittest.TestCase):
         self.assertEqual(len(state["runs"]), int(claimed))
         self.assertEqual(sum(h["available"] + h["reserved"] for h in state["hubs"]), 16)
         self.committed(2)
+
+    def test_force_both_commit_orders_against_same_snapshot(self):
+        # Pause one request after it has validated the old snapshot. The loser
+        # must retry against the winner's counters, even for a compatible edit.
+        for claim_first in (True, False):
+            for count in (0, 17):
+                with self.subTest(claim_first=claim_first, count=count):
+                    self.db = AtomicTable()
+                    self.repo = Repository(self.db, "demo")
+                    run = self.send(publication())[1]["run"]["id"]
+                    claim, edit = action(run), demand(count, "CRITICAL")
+                    winner, loser = (claim, edit) if claim_first else (edit, claim)
+                    ready, release = Event(), Event()
+                    commit = self.db.transact_write_items
+
+                    def pause_first(**kwargs):
+                        if not ready.is_set():
+                            ready.set()
+                            self.assertTrue(release.wait(5))
+                        return commit(**kwargs)
+
+                    with patch.object(self.db, "transact_write_items", pause_first), ThreadPoolExecutor(1) as pool:
+                        delayed = pool.submit(self.send, loser)
+                        try:
+                            self.assertTrue(ready.wait(5))
+                            first = self.send(winner)
+                            self.assertEqual(first[0], 200)
+                        finally:
+                            release.set()
+                        second = delayed.result()
+                    self.assertEqual(self.db.conflicts, 1)
+                    if claim_first and count:
+                        self.assertEqual(second[0], 200)
+                    else:
+                        code = "DEMAND_COMMITTED" if claim_first else (
+                            "STALE_VERSION" if count else "RECOMMENDATION_STALE")
+                        self.assertEqual((second[0], second[1]["error"]["code"]), (409, code))
+                    self.assertEqual(self.send(winner), first)
+                    state = self.repo.read()
+                    hub, shelter = state["hubs"][0], state["shelters"][0]
+                    self.assertEqual(hub["reserved"], 10 if claim_first else 0)
+                    self.assertEqual(hub["available"] + hub["reserved"], 10)
+                    self.assertEqual(shelter["incoming"], hub["reserved"])
+                    self.assertEqual(shelter["unallocated"], max(0, count - hub["reserved"]))
+                    self.committed(3 if claim_first and count else 2)
 
     def test_concurrent_edits_and_duplicate_replays(self):
         edit = demand(20)
