@@ -1,6 +1,6 @@
 # WarmRelay frontend handover
 
-**Owner:** Suyash (frontend and demo). **Backend owner:** Sidhesh. **Target:** complete and record by December 19, 2026, 19:00 IST.
+**Owner:** Suyash (frontend and demo). **Backend owner:** Sidhesh. **Release frozen** at `a3fdcdb`. See [submission steps](submission-checklist.md) before recording.
 
 ## 1. Start here
 

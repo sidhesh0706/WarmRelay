@@ -1,6 +1,30 @@
 # Integrated prototype verification
 
-**Latest release** [Adaptive demand on AWS and Amplify job 4](adaptive-demand-verification.md) includes both live claim race outcomes, browser acceptance and the restoration audit. Earlier checks follow.
+## Frozen application release · December 19, 2026
+
+PR #10 merged as `a3fdcdb` from reviewed head `9916a1a`. The merge tree matched the tested head. Amplify main job 5 succeeded. All 18 hosted files and the root HTML matched the local production build byte for byte. No backend deployment or reset was required.
+
+| Check | Evidence |
+| --- | --- |
+| Local validation | 56 Python tests and 10 Playwright tests passed. TypeScript, Vite production build, SAM lint and build passed. Local adapter tests intercept requests. The suite includes axe scans, keyboard focus restoration and responsive checks down to 320 CSS pixels. |
+| Hosted public experience | Edge at 1440 x 960 and 390 x 844 with touch emulation completed the guided claim race, cancellation, replacement, pickup and delivery. Both finished with 6 available and 10 delivered. The Lab displayed 500 seeded cases, 61 accepted pilot cases and 366 order trials. A road closure yielded two planned trips. Both recorded race outcomes rendered. |
+| Hosted authenticated experience | Coordinator at both widths and a separate volunteer at each width received genuine GET 200 responses. North's editor previewed seven outstanding with STANDARD urgency. The draft was closed without saving. Volunteer responses contained no shelter or hub details and no edit control rendered. No application API POSTs or page errors were observed. |
+| Live data and evidence | Consistent DynamoDB reads before and after matched the initial state, revision 0 and the same generation. All 19 prior receipts remained in four groups of 14, 2, 1 and 2. Each two-write group matched the panel's UTC interval, publication and winning operation. Rejected requests have no committed receipt. Their HTTP codes come from the [original AWS test capture](adaptive-demand-verification.md#live-contention). |
+
+The [activity panel](architecture.md#what-the-interface-knows) reports observed changes in this view. Edit comparisons, conflict messaging and timeline updates were tested with local responses in this release. The prior AWS release verified real mutations. No physical phone or full assistive-technology certification was part of this audit.
+
+### Hosted release gallery
+
+- [Entry on desktop](final-preview/entry-desktop.png) and [phone viewport](final-preview/entry-mobile.png)
+- [Edit wins](final-preview/edit-first.png) and [claim wins](final-preview/claim-first-desktop.png), including [narrow layout](final-preview/claim-first-mobile.png)
+- [Coordinator draft](final-preview/editor-desktop.png) and [mobile editor](final-preview/editor-mobile.png)
+- [Guided conflict](final-preview/guide-claim-race.png) and [delivered result](final-preview/guide-impact.png)
+- [Original benchmark](final-preview/benchmark-desktop.png), [mobile](final-preview/benchmark-mobile.png), [pilot](final-preview/adaption-pilot.png), [order trials](final-preview/derived-order.png) and [constrained routes](final-preview/volunteer-constrained-network.png)
+- [Coordinator](final-preview/aws-coordinator.png), [volunteer desktop](final-preview/aws-vol-01.png) and [volunteer mobile](final-preview/aws-vol-02.png)
+
+## Earlier verification records
+
+The following sections preserve earlier releases and their original counts. See [adaptive demand and Amplify job 4](adaptive-demand-verification.md) for the live transaction audit.
 
 ## GitHub integration
 
@@ -138,10 +162,4 @@ The verification used the actual public hosted frontend. Its guided race is a lo
 
 ### Final screenshots
 
-All screenshots below were captured from the hosted release with fictional demo accounts and inventory.
-
-- [Entry — desktop](final-preview/entry-desktop.png) and [mobile](final-preview/entry-mobile.png)
-- [Guided claim conflict](final-preview/guide-claim-race.png) and [conservation result](final-preview/guide-impact.png)
-- [Seeded benchmark — desktop](final-preview/benchmark-desktop.png) and [mobile](final-preview/benchmark-mobile.png)
-- [Adaption pilot](final-preview/adaption-pilot.png), [derived order trials](final-preview/derived-order.png) and [volunteer-constrained network](final-preview/volunteer-constrained-network.png)
-- [Genuine AWS coordinator](final-preview/aws-coordinator.png), [volunteer 1](final-preview/aws-vol-01.png) and [volunteer 2](final-preview/aws-vol-02.png)
+See the [current hosted gallery](#hosted-release-gallery).
