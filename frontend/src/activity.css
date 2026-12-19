@@ -1,0 +1,64 @@
+.race-entry, .race-switch button {
+  display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px;
+  color:var(--accent); font-size:.91rem; font-weight:750; background:none; border:0;
+}
+.race-entry { width:100%; margin-top:5px; }
+.race-entry:hover { text-decoration:underline; }
+.race-proof {
+  width:min(590px,94vw); padding:clamp(16px,4vw,30px); border:0; border-radius:20px;
+  color:var(--ink); max-height:92dvh; overscroll-behavior:contain;
+}
+.race-proof::backdrop { background:#0a192dcc; }
+.sign-in-content .race-proof h2 { font-size:clamp(1.4rem,4vw,1.8rem); letter-spacing:-.04em; }
+.race-top,.dispatch-heading { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.race-top { justify-content:space-between; color:var(--accent); font-size:.86rem; font-weight:750; }
+.race-top button { min-height:44px; min-width:44px; }
+.race-switch { display:flex; padding:4px; border-radius:12px; background:#eef2f5; margin:18px 0; }
+.race-switch button { flex:1; border-radius:9px; }
+.race-switch [aria-pressed=true] { background:var(--navy); color:white; }
+.dispatch-log.surface { padding:16px 22px; overflow-wrap:anywhere; scroll-margin-top:115px; }
+.dispatch-heading h2 { font-size:1.06rem; }
+.dispatch-heading span, .dispatch-log small, .dispatch-log time, .race-proof small {
+  font-size:.81rem; color:var(--muted); font-variant-numeric:tabular-nums;
+}
+.dispatch-heading span { margin-left:auto; }
+.dispatch-log p,.race-proof p { margin-top:5px; font-size:.94rem; line-height:1.5; color:var(--muted); }
+.dispatch-log ol,.race-proof ol { list-style:none; margin:14px 0; padding:0; }
+.dispatch-log ol:empty { display:none; }
+.dispatch-log li,.race-proof li { margin-left:5px; padding:0 0 15px 20px; border-left:2px solid var(--line); position:relative; }
+.dispatch-log li { display:grid; grid-template-columns:100px 1fr; gap:8px; }
+.dispatch-log time { padding-top:3px; }
+.dispatch-log li:last-child,.race-proof li:last-child { padding-bottom:0; border-color:transparent; }
+.dispatch-log li:before,.race-proof li:before {
+  content:''; position:absolute; width:10px; height:10px; border-radius:50%; top:5px; left:-6px; background:var(--accent);
+}
+.race-proof li:last-child:before { background:#b7640c; }
+.dispatch-log > small { display:block; }
+.dispatch-change { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin:12px 0; }
+.dispatch-change > div { display:grid; align-content:start; gap:4px; padding:17px 24px; border-radius:12px; background:#eff3f6; position:relative; }
+.dispatch-change > div + div { background:var(--navy); color:white; }
+.dispatch-change > div + div small { color:var(--amber); }
+.dispatch-change svg { position:absolute; left:-16px; top:calc(50% - 14px); background:var(--amber); color:var(--ink); border-radius:50%; padding:4px; width:28px; height:28px; }
+.dispatch-change strong { font-size:1.23rem; letter-spacing:-.035em; }
+.dispatch-change span { font-size:.86rem; }
+.race-proof .race-note { padding-top:14px; border-top:1px solid var(--line); margin-top:14px; font-size:.83rem; }
+.race-note a { color:var(--accent); font-weight:700; }
+@media(prefers-reduced-motion:no-preference) {
+  .dispatch-change > div + div { animation:appear .32s ease-out; }
+}
+.shelter-row .demand-editor { margin:4px 0; background:#f4f7f8; border-radius:12px; padding:14px; }
+.demand-editor :is(select,input) { min-width:0; font-size:1rem; color:var(--ink); }
+.demand-editor p { font-size:.87rem; line-height:1.45; }
+.demand-actions,.demand-math,.protected-trip { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.demand-actions button:first-child { flex:1; }
+.demand-math,.protected-trip { color:var(--accent); font-size:.87rem; }
+.protected-trip { flex-wrap:nowrap; }
+.demand-math { justify-content:space-between; }
+.shelter-row > button { min-height:44px; }
+@media(max-width:650px) {
+  .dispatch-log.surface { padding:14px; }
+  .dispatch-heading span { width:100%; }
+  .dispatch-log li,.dispatch-change { grid-template-columns:1fr; }
+  .dispatch-change > div { padding:18px 14px; }
+  .dispatch-change svg { left:calc(50% - 14px); top:-16px; transform:rotate(90deg); }
+}

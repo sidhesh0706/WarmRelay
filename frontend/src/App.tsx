@@ -1,5 +1,6 @@
 import { BarChart3, CircleAlert, History, LayoutDashboard, LoaderCircle, LogOut, PackageOpen, RefreshCw, RotateCcw, Truck, Warehouse } from 'lucide-react'
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import { DispatchActivity } from './DispatchActivity'
 import { Coordinator, Volunteer } from './Dashboards'
 import { fixtureAccounts, fixtureRelay } from './fixture'
 import type { FixtureAccount } from './fixture'
@@ -138,6 +139,7 @@ function Workspace({ relay, onLogout, onExpired, onSwitch }: {
           {!board && <button type="button" className="button button-secondary" disabled={refreshing} onClick={() => void controller.refresh()}>Try again</button>}
         </div>}
         {!board && refreshing && <p role="status" className="loading"><LoaderCircle size={21} className="spinner" aria-hidden="true" /> Loading board…</p>}
+        {board && !fixture && <DispatchActivity items={controller.activity}/>}
         {board && (coordinator
           ? <Coordinator fixture={fixture} board={board} busy={busy} pending={pending} disabled={disabled} submit={operation => void controller.submit(operation)} />
           : <Volunteer board={board} busy={busy} pending={pending} disabled={disabled} submit={operation => void controller.submit(operation)} />)}

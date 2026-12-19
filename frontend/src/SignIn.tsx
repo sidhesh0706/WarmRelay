@@ -5,6 +5,7 @@ import { fixtureAccounts } from './fixture'
 import type { FixtureAccount } from './fixture'
 import { describeSignInError, liveConfigured, loginLive } from './live'
 import { Winter } from './Winter'
+import { RaceEvidence } from './DispatchActivity'
 import { Brand } from './ui'
 
 interface SignInProps {
@@ -71,6 +72,7 @@ export function SignIn({ message, onLive, onFixture }: SignInProps) {
           <span><strong>Explore Scenario Lab</strong><small>500 seeded scenarios · compare allocation policies offline</small></span>
           <ArrowRight size={18} aria-hidden="true"/>
         </a>
+        <RaceEvidence/>
         <div className="entry-divider"><span>Open a workspace</span></div>
         <h2 id="sign-in-title">{fixture ? 'Explore the sandbox' : 'Sign in to WarmRelay'}</h2>
         <p className="intro">{fixture ? 'Choose any role and explore freely. Changes stay in this browser.' : 'AWS-connected workspace · team accounts only. Actions update the shared demo inventory.'}</p>

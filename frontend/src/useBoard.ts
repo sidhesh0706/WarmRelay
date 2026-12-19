@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { describeError, operationLabels, RelayError, retryable, sendWithRetry } from './relay'
-import type { BoardSnapshot, Operation, OperationKind, Relay } from './relay'
+import type { BoardSnapshot, DemandResult, Operation, OperationKind, Relay } from './relay'
+import { demandEntry, observations } from './activity'
+import type { Entry } from './activity'
 import { readStored, writeStored } from './storage'
 
 export interface Notice {
@@ -19,6 +21,29 @@ const successTitles: Record<OperationKind, string> = {
   DELIVER: 'Delivery completed',
 }
 
+function rejection(kind: OperationKind, error: unknown) {
+  const code = error instanceof RelayError ? error.code : ''
+  if (kind === 'CLAIM') {
+    if (code === 'ALREADY_CLAIMED') return {
+      claimConflict: true, title: 'Delivery already claimed',
+      detail: 'Another volunteer claimed this delivery first. You have no pickup for this offer.',
+    }
+    if (code === 'STALE_VERSION') return {
+      claimConflict: true, title: 'Offer revised',
+      detail: 'This claim did not assign a pickup. Review the latest version before claiming again.',
+    }
+    if (code === 'RECOMMENDATION_STALE') return {
+      claimConflict: true, title: 'Offer no longer eligible',
+      detail: 'The route was withdrawn or no longer fits the plan. This claim reserved no stock. Check available offers.',
+    }
+  }
+  if (code === 'DEMAND_COMMITTED') return {
+    title: 'Active delivery protected',
+    detail: 'Demand was not changed. A volunteer already committed supplies. Include all incoming blankets when editing.',
+  }
+  return { title: operationLabels[kind] + ' could not be completed', detail: describeError(error) }
+}
+
 function storageKey(relay: Relay, snapshot: BoardSnapshot) {
   return ['warmrelay-operation', relay.source, snapshot.scope, snapshot.board.viewer.userId].join(':')
 }
@@ -32,6 +57,13 @@ export function useBoard(relay: Relay, onExpired: () => void) {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [busy, setBusy] = useState<OperationKind | 'reset' | null>(null)
   const [pending, setPending] = useState<Operation | null>(null)
+  const [activity, setActivity] = useState<(Entry & { at: Date })[]>([])
+  const lastEdit = useRef<DemandResult | undefined>(undefined)
+  function record(entries: Entry[]) {
+    if (!entries.length) return
+    const at = new Date()
+    setActivity(log => [...entries.map(entry => ({ ...entry, at })), ...log].slice(0, 30))
+  }
   const displayed = useRef<BoardSnapshot | null>(null)
   const unresolved = useRef<Operation | null>(null)
   const read = useRef<AbortController | null>(null)
@@ -49,11 +81,14 @@ export function useBoard(relay: Relay, onExpired: () => void) {
       if (request.signal.aborted) return
       const nextKey = storageKey(relay, next)
       const previous = displayed.current
-      if (!previous || storageKey(relay, previous) !== nextKey) {
+      if (!previous || storageKey(relay, previous) !== nextKey || previous.board.viewer.role !== next.board.viewer.role) {
+        setActivity([])
+        setNotice(null)
         if (previous && relay.source === 'fixture') writeStored(storageKey(relay, previous), null)
         unresolved.current = readStored<Operation>(nextKey)
         setPending(unresolved.current)
-      }
+      } else if (relay.source === 'live') record(observations(previous.board, next.board, lastEdit.current))
+      lastEdit.current = undefined
       displayed.current = next
       setSnapshot(next)
       setReadError('')
@@ -118,13 +153,18 @@ export function useBoard(relay: Relay, onExpired: () => void) {
       setPending(value)
       writeStored(key, value)
     }
+    const retry = Boolean(unresolved.current)
     storePending(operation)
     setBusy(operation.kind)
     setNotice(null)
     try {
-      await sendWithRetry(relay, operation, current.scope, request.signal)
+      const result = await sendWithRetry(relay, operation, current.scope, request.signal)
       if (request.signal.aborted) return
       storePending(null)
+      if (result) {
+        lastEdit.current = result
+        record([demandEntry(current.board, result, retry)])
+      }
       setNotice({
         tone: 'success', title: successTitles[operation.kind],
         detail: operation.kind === 'CANCEL' ? 'Reserved stock and shelter demand were released. A coordinator can publish the next eligible offer.'
@@ -143,12 +183,13 @@ export function useBoard(relay: Relay, onExpired: () => void) {
       }
       storePending(null)
       const conflict = error instanceof RelayError && error.status === 409
-      const claimConflict = error instanceof RelayError && error.code === 'ALREADY_CLAIMED'
+      const message = rejection(operation.kind, error)
+      if (conflict && relay.source === 'live') {
+        record([{ ...message, title: operationLabels[operation.kind] + ' declined · ' + message.title, announced: true }])
+      }
       setNotice({
-        claimConflict,
         tone: conflict ? 'warning' : 'error',
-        title: claimConflict ? 'Delivery already claimed' : `${operationLabels[operation.kind]} could not be completed`,
-        detail: claimConflict ? "Another volunteer claimed this delivery first. You have no pickup for this offer." : describeError(error),
+        ...message,
       })
       await refresh(true)
     } finally {
@@ -181,7 +222,7 @@ export function useBoard(relay: Relay, onExpired: () => void) {
   }
 
   return {
-    board: snapshot?.board, updatedAt, refreshing, readError, refresh, autoRefresh, setAutoRefresh,
+    board: snapshot?.board, activity, updatedAt, refreshing, readError, refresh, autoRefresh, setAutoRefresh,
     notice, dismissNotice: () => setNotice(null), busy, pending, submit, resetFixture,
   }
 }
