@@ -112,3 +112,34 @@ This branch was evaluated locally against main `e64e3fc`. The hosted job 2 resul
 All 48 Python tests and all seven Playwright tests passed. Run the [reproduction commands](scenario-lab.md#validation-and-reproducibility) with Python 3.13 and the pinned SDK. For installed Edge on Windows, set `$env:WARMRELAY_BROWSER_CHANNEL='msedge'` before `npm test`.
 
 The review found no critical reason to change the deployed allocator, v1 contract, authentication or persistence. Retain the [single-snapshot and reset limits](backend-intelligence.md#limits). The Lab assumes interchangeable drivers and a single dispatch wave. Driver locations, multiple trips, larger networks and field validation remain future work.
+
+
+## Final product polish and public release (December 19, 2026)
+
+PR #8 was reviewed at head `a4f06575e07bdcaa41638f66cfd3ba2e035f2b5d` against base `e64e3fc`. The complete 48-test Python suite and seven-test Edge browser suite passed before merge. Git confirmed the backend, AWS template, API contract, original Adaption inputs and provenance matched the base. GitHub merged PR #8 at `c4ddcc887b1838e5538f34f903d2f475a2e62fc8`.
+
+The final frontend promotes the guided walkthrough on the landing page, describes the regular browser sandbox and shared AWS workspace, and opens Scenario Lab on the seeded benchmark. The benchmark calculates the relative change from FCFS and shows the absolute quantities, estimated travel cost and individual wins, ties and losses. Three explicit dataset controls distinguish the seeded 500 cases, 61 accepted Adaption inputs and 366 derived request-order trials. The route experiment explains the one-trip-per-eligible-volunteer constraint. The final guide step links directly to the benchmark.
+
+The complete 48 Python tests and seven Playwright tests passed again after polish, with accessibility scans and layout checks down to 320 px. The production TypeScript/Vite build passed with public Cognito and API configuration. The final static archive contained 17 files and its SHA-256 was `61a2a6dc26e52d2ddb14a7a2ea34053872bb6a0fd62e52d40cdff0a352b8fcdc`. A scan checked all build files against the private demo passwords with zero matches.
+
+Amplify app `d1ay6pr129wze4`, branch main, deployment job 3 reported SUCCEED. All 17 hosted files were fetched over HTTPS and matched the local production build byte-for-byte. The deployed index SHA-256 is `db22f589e58b92ad29ca5840acf658e01725340a394dbe92ae2d1abe6a72a1dc`.
+
+| Hosted verification | Result |
+| --- | --- |
+| Guided walkthrough | Local claim race returned 409 to the losing volunteer, cancellation and replacement completed, 10/10 critical blankets delivered in the fixture, and all 16 blankets conserved. |
+| Scenario Lab | Seeded original and disrupted results, accepted pilot inputs, derived order trials and a volunteer-constrained route experiment all rendered and responded. Original seeded results show +21.3% urgent allocation and +1.5% estimated travel against FCFS. |
+| Genuine Cognito and API | Three separate browser sessions signed in, each received HTTP 200 from AWS and the appropriate coordinator or volunteer board. Live role switching was unavailable. Sign-out cleared the tab's access token. |
+| Shared AWS state | The full DynamoDB state item produced identical canonical SHA-256 before and after deployment and hosted acceptance, `45427d160f89c2ec91f7d5a38a4d930eeb5af24214da19a750ffbc0c39b4c85e`. Revision 0, 16 available, zero runs. |
+| Network and operation isolation | Zero unexpected browser errors, outside-origin requests from the offline browser, or API mutations. The CloudFormation backend stack remains UPDATE_COMPLETE. |
+
+The verification used the actual public hosted frontend. Its guided race is a local simulation. Genuine AWS mutation evidence comes from the earlier coordinated live checks documented above. No reset was necessary for this release.
+
+### Final screenshots
+
+All screenshots below were captured from the hosted release with fictional demo accounts and inventory.
+
+- [Entry — desktop](final-preview/entry-desktop.png) and [mobile](final-preview/entry-mobile.png)
+- [Guided claim conflict](final-preview/guide-claim-race.png) and [conservation result](final-preview/guide-impact.png)
+- [Seeded benchmark — desktop](final-preview/benchmark-desktop.png) and [mobile](final-preview/benchmark-mobile.png)
+- [Adaption pilot](final-preview/adaption-pilot.png), [derived order trials](final-preview/derived-order.png) and [volunteer-constrained network](final-preview/volunteer-constrained-network.png)
+- [Genuine AWS coordinator](final-preview/aws-coordinator.png), [volunteer 1](final-preview/aws-vol-01.png) and [volunteer 2](final-preview/aws-vol-02.png)

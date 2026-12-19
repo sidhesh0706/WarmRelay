@@ -138,7 +138,7 @@ export function GuidedDemo() {
     <main className="guide-main" id="guide-main">
       <div className="guide-heading"><div><p className="guide-overline">Independent judge walkthrough</p><h1>Follow one blanket relay.</h1><p>Explore the complete relief workflow with three fictional accounts in an isolated browser sandbox.</p></div>
         <button type="button" className="button button-secondary guide-restart" disabled={busy || !state} onClick={restart}><RotateCcw size={16} aria-hidden="true"/> Restart</button></div>
-      <div className="guide-source-note"><ShieldCheck size={17} aria-hidden="true"/> Local synthetic operations only. The recorded demo covers the AWS-connected workflow separately.</div>
+      <div className="guide-source-note"><ShieldCheck size={17} aria-hidden="true"/> Guided demo · an isolated local scenario. For shared inventory and genuine AWS operations, use the team sign-in.</div>
       <ol className="guide-steps" aria-label="Walkthrough progress">
         {steps.map((item, index) => <li key={item.id} className={index === stepIndex ? 'guide-step-active' : index < stepIndex ? 'guide-step-done' : ''} aria-current={index === stepIndex ? 'step' : undefined}>
           <span className="guide-step-dot">{index < stepIndex ? <Check size={15} aria-hidden="true"/> : index + 1}</span><span>{item.short}</span></li>)}
@@ -159,6 +159,7 @@ export function GuidedDemo() {
               {busy ? <LoaderCircle size={20} className="spinner" aria-hidden="true"/> : step.id === 'complete' ? <RotateCcw size={18} aria-hidden="true"/> : <ArrowRight size={19} aria-hidden="true"/>}
               {busy ? 'Updating fixture…' : label}
             </button>
+            {step.id === 'complete' && <a href="?lab=1" className="guide-board-jump">Explore the 500-scenario benchmark <ArrowRight size={14} aria-hidden="true"/></a>}
             <a href="#guide-view-title" className="guide-board-jump">View {roleName(role).toLowerCase()} board <ArrowRight size={14} aria-hidden="true"/></a>
           </div>
         </section>

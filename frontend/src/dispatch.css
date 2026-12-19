@@ -346,3 +346,31 @@ input[type=radio],input[type=checkbox],.auto-refresh { cursor: pointer; }
 .guide-entry small { font-size:.82rem; font-weight:500; line-height:1.35; }
 .guide-entry:hover { background:#dbece7; }
 .guide-fixture-link { text-decoration:underline; text-underline-offset:3px; }
+
+/* Judge-first entry, retaining the existing winter palette and sign-in flow. */
+.sign-in-content { width: min(100%, 460px); }
+.guide-entry {
+  min-height: 84px; padding: 19px 18px; background: var(--amber); color: var(--navy);
+  border-color: #cf9337; margin-bottom: 10px; gap: 14px;
+}
+.guide-entry strong { font-size: 1.15rem; font-weight: 800; }
+.guide-entry small { font-size: .86rem; }
+.guide-entry:hover { background: #ffcd7e; }
+.lab-entry { margin-top: 0; min-height: 68px; }
+.entry-divider { display:flex; align-items:center; gap:12px; margin:24px 0 17px; color:var(--muted); font-size:.8rem; font-weight:700; }
+.entry-divider::after { content:""; height:1px; background:var(--line); flex:1; }
+.sign-in-content h2 { font-size: clamp(1.45rem, 2.1vw, 1.8rem); margin-bottom:6px; }
+.sign-in-content .intro { font-size:.92rem; margin-bottom:12px; }
+.sign-in-form { margin-top:15px; gap:13px; }
+.sign-in-submit { background:var(--accent); color:white; }
+.sign-in-submit:hover:enabled { background:var(--accent-dark); }
+@media(max-width:760px) {
+  .sign-in-story { height:200px; gap:18px; }
+  .sign-in-panel { padding-top:18px; }
+}
+@media(max-width:400px) {
+  .guide-entry { padding:14px 12px; gap:10px; min-height:76px; }
+  .guide-entry strong { font-size:1.05rem; }
+  .guide-entry small { font-size:.8rem; }
+  .entry-divider { margin-top:19px; }
+}

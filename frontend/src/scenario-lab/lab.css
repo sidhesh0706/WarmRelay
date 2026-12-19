@@ -142,3 +142,31 @@
   .lab-bar-row { grid-template-columns:minmax(0,1fr) 103px; }
 }
 @media(prefers-reduced-motion:reduce) { .lab-shell *, .lab-shell *::before,.lab-shell *::after { animation:none!important; transition:none!important; } }
+
+.lab-heading { align-items:flex-start; }
+.lab-heading h1 { margin-top:0; }
+.lab-benchmark .lab-comparison-head { padding:22px; gap:20px; }
+.lab-benchmark .lab-comparison-head strong { font-size:clamp(1.9rem,4.3vw,3rem); line-height:1.1; letter-spacing:-.035em; }
+.lab-comparison-head small { display:block; margin-top:6px; color:#d5e5ee; font-size:.84rem; white-space:normal; }
+.lab-benchmark .lab-quality-note { border:1px solid #e4d3ad; border-radius:7px; }
+.lab-experiment-heading { margin-top:14px; }
+.lab-experiment-heading h2 { font-size:clamp(1.3rem,2.4vw,1.9rem); }
+.lab-section-header > div:first-child { flex:1 1 260px; }
+.lab-benchmark .lab-policy { flex-wrap:wrap; }
+.lab-benchmark .lab-policy button { min-height:44px; white-space:nowrap; }
+.lab-map .lab-pin span { min-width:0; }
+@media(max-width:580px) {
+  .lab-benchmark .lab-comparison-head { padding:14px; gap:12px; }
+  .lab-benchmark .lab-comparison-head strong { font-size:1.8rem; }
+  .lab-comparison-head small { font-size:.76rem; }
+  .lab-benchmark .lab-policy button { white-space:normal; }
+}
+
+.lab-benchmark [aria-label="Benchmark dataset"] { flex:1 1 430px; }
+.lab-benchmark [aria-label="Benchmark dataset"] button { display:grid; gap:2px; font-size:.87rem; }
+.lab-benchmark [aria-label="Benchmark dataset"] small { font-size:.73rem; font-weight:500; }
+@media(max-width:580px) {
+  .lab-benchmark [aria-label="Benchmark dataset"] { flex-basis:100%; }
+  .lab-benchmark [aria-label="Benchmark dataset"] button { font-size:.78rem; padding-inline:3px; }
+  .lab-benchmark [aria-label="Benchmark dataset"] small { font-size:.69rem; }
+}

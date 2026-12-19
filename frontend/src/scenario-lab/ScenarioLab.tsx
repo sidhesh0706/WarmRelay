@@ -11,6 +11,8 @@ const policies = Object.keys(policyLabels) as Policy[]
 const total = (items: number[]) => items.reduce((a, b) => a + b, 0)
 const number = (n: number) => n.toLocaleString('en-IN')
 const change = (n: number) => n > 0 ? '+' + number(n) : number(n)
+const percentChange = (value: number, baseline: number) =>
+  baseline ? ((value - baseline) / baseline * 100).toFixed(1) : null
 
 function LabBrand() {
   return <div className="brand"><span className="brand-mark"><FlaskConical size={21} aria-hidden="true"/></span>WarmRelay <span className="lab-brand-divider"/> <span className="lab-brand-label">Scenario Lab</span></div>
@@ -24,9 +26,12 @@ function Comparison({ results, aggregate = false }: { results: Record<Policy, Me
     { key: 'totalBlanketsAllocated', label: 'Total allocated', unit: 'blankets' },
     { key: 'estimatedMinutes', label: 'Estimated travel', unit: 'min' },
   ]
+  const urgentPercent = percentChange(first.urgentBlanketsAllocated, fcfs.urgentBlanketsAllocated)
+  const travelPercent = percentChange(first.estimatedMinutes, fcfs.estimatedMinutes)
+  const signedPercent = (value: string) => (Number(value) > 0 ? '+' : '') + value + '%'
   return <div className="lab-comparison">
-    <div className="lab-comparison-head"><div><span>Urgent allocation difference</span><strong>{change(first.urgentBlanketsAllocated - fcfs.urgentBlanketsAllocated)} <small>blankets</small></strong></div>
-      <div><span>Travel difference</span><strong>{change(first.estimatedMinutes - fcfs.estimatedMinutes)} <small>min</small></strong></div></div>
+    <div className="lab-comparison-head"><div><span>Urgent blankets allocated</span><strong>{aggregate && urgentPercent !== null ? signedPercent(urgentPercent) : change(first.urgentBlanketsAllocated - fcfs.urgentBlanketsAllocated) + ' blankets'}</strong>{aggregate && <small>{change(first.urgentBlanketsAllocated - fcfs.urgentBlanketsAllocated)} blankets vs FCFS</small>}</div>
+      <div><span>Estimated travel cost</span><strong>{aggregate && travelPercent !== null ? signedPercent(travelPercent) : change(first.estimatedMinutes - fcfs.estimatedMinutes) + ' min'}</strong>{aggregate && <small>{change(first.estimatedMinutes - fcfs.estimatedMinutes)} min vs FCFS</small>}</div></div>
     <div className="lab-legend"><span><i className="lab-priority-key"/>Priority first</span><span><i className="lab-fcfs-key"/>FCFS</span></div>
     {fields.map(({ key, label, unit }) => {
       const max = Math.max(first[key], fcfs[key], 1)
@@ -116,7 +121,7 @@ function Experiment({ item }: { item: Case }) {
           <div className="lab-policy" role="group" aria-label="Display policy">{policies.map(p =>
             <button key={p} type="button" aria-pressed={policy === p} onClick={() => setPolicy(p)}>{policyLabels[p]}</button>)}</div>
           <p className="lab-caption">{policy === 'priorityFirst'
-            ? 'Plans by critical, high, then standard need, with earlier intake cutoffs first and travel as a tie-breaker.'
+            ? 'Selects the best feasible set of routes within the volunteer limit. Critical need comes first, then high and standard, with earlier cutoffs and shorter travel deciding ties.'
             : 'Fills feasible requests in shelter order using the nearest available collection centre.'}</p>
         </div>
         <div className="lab-route-detail">
@@ -127,7 +132,8 @@ function Experiment({ item }: { item: Case }) {
             <button type="button" className="button button-secondary" disabled={!item.variants['delay-' + route] || mode === 'delay-' + route} onClick={() => changeMode('delay-' + route)}>Add 15 min</button>
           </div>
         </div>
-        <div className="lab-assignment" aria-live="polite"><strong>{plan.offers.length} planned {plan.offers.length === 1 ? 'trip' : 'trips'}</strong><span>{plan.uncappedTrips} possible under this policy with unlimited volunteers</span>
+        <div className="lab-assignment" aria-live="polite"><strong>{plan.offers.length} planned {plan.offers.length === 1 ? 'trip' : 'trips'}</strong><span>{eligible(scenario)} eligible volunteers · one 10-blanket trip each</span>
+          {plan.uncappedTrips > eligible(scenario) && <span>{plan.uncappedTrips} trips possible with unlimited volunteers. {policy === 'priorityFirst' ? 'Routes are re-optimized for the available drivers.' : 'FCFS stops at the driver limit.'}</span>}
           {mode !== 'baseline' && <span>{change(plan.urgentBlanketsAllocated - originalPlan.urgentBlanketsAllocated)} urgent blankets and {change(plan.estimatedMinutes - originalPlan.estimatedMinutes)} travel min vs original</span>}
         </div>
         <button className="button button-quiet lab-restore" type="button" disabled={mode === 'baseline'} onClick={() => changeMode('baseline')}>Restore original conditions</button>
@@ -148,47 +154,44 @@ function Experiment({ item }: { item: Case }) {
 }
 
 function Benchmark() {
-  const [source, setSource] = useState<'pilot' | 'seeded'>('pilot')
-  const [mode, setMode] = useState<'baseline' | 'scripted' | 'order'>('baseline')
-  const sample = source === 'seeded' && mode !== 'order' ? seeded[mode] : null
+  const [source, setSource] = useState<'pilot' | 'seeded' | 'order'>('seeded')
+  const [mode, setMode] = useState<'baseline' | 'scripted'>('baseline')
+  const sample = source === 'seeded' ? seeded[mode] : null
   const order = dataset.requestOrderSensitivity
-  const metrics = mode === 'order' ? order.totals : sample?.totals ?? dataset.totals[mode]
-  const pilot = mode === 'order' ? order.outcomes : dataset.outcomes[mode]
+  const metrics = source === 'order' ? order.totals : sample?.totals ?? dataset.totals[mode]
+  const pilot = source === 'order' ? order.outcomes : dataset.outcomes[mode]
   const urgent = sample?.vsFcfs.urgentBlanketsAllocated
   const travel = sample?.vsFcfs.estimatedMinutes
   const title = sample ? `Across ${seeded.count} seeded scenarios`
-    : mode === 'order' ? `Across ${order.trials} order trials` : `Across ${dataset.validation.accepted} pilot scenarios`
+    : source === 'order' ? `Across ${order.trials} order trials` : `Across ${dataset.validation.accepted} pilot scenarios`
 
   return <section className="lab-panel lab-benchmark" aria-label="Offline benchmark">
     <div className="lab-section-header">
-      <div><span className="lab-eyebrow">OFFLINE BENCHMARK</span><h2 aria-live="polite">{title}</h2></div>
+      <div><h2 aria-live="polite">{title}</h2><p className="lab-caption">Priority first vs first come, first served · proposed allocations</p></div>
       <div className="lab-policy" role="group" aria-label="Benchmark dataset">
-        <button type="button" aria-pressed={source === 'pilot'} onClick={() => setSource('pilot')}>Adaption pilot</button>
-        <button type="button" aria-pressed={source === 'seeded'} onClick={() => {
-          if (mode === 'order') setMode('baseline')
-          setSource('seeded')
-        }}>Seeded evaluation</button>
+        <button type="button" aria-pressed={source === 'seeded'} onClick={() => setSource('seeded')}>Seeded evaluation <small>500 scenarios</small></button>
+        <button type="button" aria-pressed={source === 'pilot'} onClick={() => setSource('pilot')}>Adaption pilot <small>61 accepted</small></button>
+        <button type="button" aria-pressed={source === 'order'} onClick={() => setSource('order')}>Request order <small>366 derived trials</small></button>
       </div>
-      <div className="lab-policy" role="group" aria-label="Aggregate conditions">
+      {source !== 'order' && <div className="lab-policy" role="group" aria-label="Aggregate conditions">
         <button type="button" aria-pressed={mode === 'baseline'} onClick={() => setMode('baseline')}>Original</button>
         <button type="button" aria-pressed={mode === 'scripted'} onClick={() => setMode('scripted')}>Disrupted</button>
-        {!sample && <button type="button" aria-pressed={mode === 'order'} onClick={() => setMode('order')}>Request order</button>}
-      </div>
+      </div>}
     </div>
     <p className="lab-quality-note">{sample
-      ? <>Seed {seeded.seed} · Each arrival order appears 83 or 84 times. Each of five stock levels has 100 cases. {mode === 'scripted' && 'The same cases include 100 unchanged controls.'}</>
-      : mode === 'order' ? 'Six arrival orders per pilot input. These derived trials reuse the same stock, roads and volunteers.'
-      : <>{dataset.validation.coverage.prioritySortedRequestCases} of {dataset.validation.accepted} pilot inputs already list urgent requests first in priority order. Try the seeded evaluation for a more balanced comparison.</>}</p>
+      ? <>Deterministic synthetic inputs · seed {seeded.seed}. Every arrival order appears 83 or 84 times, across five stock levels. {mode === 'scripted' && 'The same cases include 100 unchanged controls.'}</>
+      : source === 'order' ? '366 derived request-order trials from 61 accepted Adaption inputs (six permutations each). Stock, roads and volunteers are reused.'
+      : <>Adaption generated 100 fictional inputs, of which 61 were valid and 39 rejected. {dataset.validation.coverage.prioritySortedRequestCases} accepted inputs already follow priority order.</>}</p>
     <Comparison results={metrics} aggregate/>
     <div className="lab-outcomes" role="group" aria-labelledby="urgent-outcomes">
-      <h3 id="urgent-outcomes">Urgent blankets by {mode === 'order' ? 'trial' : 'scenario'}</h3>
+      <h3 id="urgent-outcomes">Urgent blankets by {source === 'order' ? 'trial' : 'scenario'}</h3>
       <span><strong>{urgent?.wins ?? pilot.priorityHigher}</strong> priority higher</span>
       <span><strong>{urgent?.ties ?? pilot.equal}</strong> equal</span>
       <span><strong>{urgent?.losses ?? pilot.fcfsHigher}</strong> FCFS higher</span>
     </div>
     {sample && travel && <div className="lab-caption" aria-live="polite">
       <p>Priority used fewer travel minutes in {travel.wins} cases, the same in {travel.ties} and more in {travel.losses}. Trip counts can differ.</p>
-      <p>Planning with volunteer limits saved {number(sample.legacyMinutes - metrics.priorityFirst.estimatedMinutes)} minutes across {sample.vsLegacyCap.estimatedMinutes.wins} cases compared with cutting the plan short. {sample.vsLegacyCap.urgentBlanketsAllocated.ties === seeded.count && sample.vsLegacyCap.totalBlanketsAllocated.ties === seeded.count && 'Urgent and total allocations stayed the same.'}</p>
+      <p><strong>Volunteer-constrained optimization.</strong> Planning with volunteer limits saved {number(sample.legacyMinutes - metrics.priorityFirst.estimatedMinutes)} minutes across {sample.vsLegacyCap.estimatedMinutes.wins} cases compared with cutting the plan short. {sample.vsLegacyCap.urgentBlanketsAllocated.ties === seeded.count && sample.vsLegacyCap.totalBlanketsAllocated.ties === seeded.count && 'Urgent and total allocations stayed the same.'}</p>
     </div>}
   </section>
 }
@@ -202,8 +205,9 @@ export function ScenarioLab() {
   return <div className="lab-shell">
     <header className="lab-header"><LabBrand/><div><span className="lab-offline"><i/> Synthetic · offline</span><a href="./" className="lab-exit"><ArrowLeft size={17} aria-hidden="true"/> WarmRelay</a></div></header>
     <main className="lab-main">
-      <div className="lab-heading"><div><p className="lab-eyebrow">ALLOCATION RESEARCH / {dataset.provenance.provider.toUpperCase()}</p><h1>Scenario Lab</h1><p>Explore how relief allocation changes when roads, supplies and volunteers are disrupted.</p></div>
-        <div className="lab-dataset"><FlaskConical size={24} aria-hidden="true"/><div><strong>{dataset.validation.accepted} validated scenarios</strong><span>{dataset.validation.received} inputs · {dataset.validation.rejected.length} rejected</span></div></div></div>
+      <div className="lab-heading"><div><h1>Scenario Lab</h1><p>Compare allocation policies, then explore how disruptions change a feasible dispatch.</p></div></div>
+      <Benchmark/>
+      <div className="lab-experiment-heading"><div><h2>Interactive Adaption scenarios</h2><p className="lab-caption">61 accepted of 100 generated inputs · change roads, supplies or volunteer availability.</p></div></div>
       <div className="lab-selector">
         <div className="lab-field"><label htmlFor="lab-filter">Disruption type</label><select id="lab-filter" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">All scenarios</option>
           {Object.entries(dataset.validation.disruptionCounts).sort().map(([type, count]) => <option key={type} value={type}>{type} ({count})</option>)}</select></div>
@@ -212,7 +216,6 @@ export function ScenarioLab() {
         <div className="lab-pagination"><button type="button" aria-label="Previous scenario" disabled={index <= 0} onClick={() => setSelected(cases[index - 1].id)}><ChevronLeft/></button><button type="button" aria-label="Next scenario" disabled={index < 0 || index >= cases.length - 1} onClick={() => setSelected(cases[index + 1].id)}><ChevronRight/></button></div>
       </div>
       {item ? <Experiment key={item.id} item={item}/> : <p role="status">No validated scenarios match this filter.</p>}
-      <Benchmark/>
       <section className="lab-panel lab-method"><h2>Method & limitations</h2><div className="lab-method-grid"><div><h3>Scenario inputs</h3><p>{dataset.provenance.provider} supplied the interactive pilot. A separate seeded generator produced the evaluation set. Schema and operational duplicates were checked before evaluation. No generated allocation answers are used.</p></div><div><h3>Bounded evaluation</h3><p>Two centres, three shelters, one ten-blanket trip per pair. Six routes mean at most 64 subsets. Each available volunteer carrying 10 or more blankets can cover one trip. Priority optimizes within that limit. FCFS stops when volunteers run out.</p></div><div><h3>Offline research</h3><p>Disruptions are independent changes before dispatch. Cancellation models a volunteer withdrawing before pickup. No AWS calls, live deliveries or claims. Fictional outcomes do not estimate real-world impact.</p></div></div>
         <details><summary>Pilot provenance and validation <ArrowRight size={16} aria-hidden="true"/></summary><p>{dataset.provenance.name} · {dataset.provenance.requestedRows} requested rows · {dataset.provenance.estimatedCredits} estimated credits.</p><p>Schema v{dataset.schemaVersion} · SHA-256 <code>{dataset.validation.sourceSha256}</code></p>{dataset.validation.rejected.length > 0 && <ul>{dataset.validation.rejected.map(row => <li key={row.row}>Row {row.row}: {row.reason}</li>)}</ul>}</details>
       </section>
