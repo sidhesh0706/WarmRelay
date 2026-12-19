@@ -1,0 +1,22 @@
+{
+  "provider": "Adaption Invent-a-Dataset",
+  "name": "WarmRelay winter relief pilot (100)",
+  "datasetId": "614f15b4-e939-47dd-99ca-bf4f9d1e7860",
+  "requestedRows": 100,
+  "estimatedCredits": 10,
+  "approvedCredits": 10,
+  "createdAt": "2026-12-19T06:45:54.252Z",
+  "domains": [
+    "transportation"
+  ],
+  "subdomains": [
+    "transportation.logistics_freight"
+  ],
+  "trainingType": "instruction_dataset",
+  "prompt": "Generate 100 fictional winter blanket relief input scenarios, one independent logistics scenario per row. In the completion output ONLY one valid JSON object, no markdown or explanations, with exactly this shape: {\"name\":\"short distinct fictional scenario name\",\"hubs\":[{\"stock\":10},{\"stock\":20}],\"shelters\":[{\"demand\":20,\"priority\":\"CRITICAL\",\"deadline\":25},{\"demand\":10,\"priority\":\"HIGH\",\"deadline\":20},{\"demand\":10,\"priority\":\"STANDARD\",\"deadline\":40}],\"routes\":[[12,20,7],[15,8,11]],\"volunteers\":[{\"available\":true,\"capacity\":10},{\"available\":false,\"capacity\":10},{\"available\":true,\"capacity\":20}],\"disruption\":{\"type\":\"delay\",\"hub\":0,\"shelter\":1,\"value\":15}}. Exactly two hubs, three shelters in FCFS request order (vary priorities across the slots), 0\u201340 integer stock and demand, priorities CRITICAL/HIGH/STANDARD, deadlines integer minutes from dispatch start 0\u201390, routes 2x3 rows with positive integer ETA 1\u201360 or null for closed roads; 1\u20136 volunteers with booleans available and capacity integer blankets 0\u201330. Disruption types delay, closure, shortage, cancellation, or none. For delay/closure choose a valid existing open route (indices hub 0\u20131 and shelter 0\u20132); delay value 1\u201330 minutes, closure value 0. For shortage choose hub with positive stock and value 1\u2013stock, shelter 0 (unused). For cancellation choose volunteer index in hub field (0 to count-1) who is available and has capacity >=10, shelter=0,value=0; this simulates withdrawal before dispatch. For none use hub=0,shelter=0,value=0. Aim for diversity across severe/low demand, fragmented stocks, isolated shelter, all routes closed, tight and generous deadlines, volunteer shortages, limited capacity and balanced scenarios. These are inputs only; do not output proposed allocations, scores, comparisons, or conclusions. Data must contain no real names or personal identifiers.",
+  "status": "succeeded",
+  "exportedRows": 100,
+  "exportFormat": "JSONL",
+  "exportColumn": "enhanced_completion",
+  "retainedColumn": "completion"
+}

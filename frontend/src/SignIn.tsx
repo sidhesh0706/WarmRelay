@@ -89,6 +89,11 @@ export function SignIn({ message, onLive, onFixture }: SignInProps) {
             {busy ? 'Signing in…' : 'Sign in'} {busy ? <LoaderCircle className="spinner" size={18} aria-hidden="true" /> : <ArrowRight size={18} aria-hidden="true" />}
           </button>
         </form>}
+        <a className="lab-entry" href="?lab=1">
+          <FlaskConical size={22} aria-hidden="true"/>
+          <span><strong>Explore Scenario Lab</strong><small>Offline logistics experiments · no account required</small></span>
+          <ArrowRight size={18} aria-hidden="true"/>
+        </a>
       </div>
     </section>
   </main>

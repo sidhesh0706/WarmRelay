@@ -21,6 +21,10 @@ Copy `.env.example` to `.env.local` if the local file is missing. It contains th
 
 A pending write survives a reload in its tab so it can be retried with the original idempotency key. After an operator resets the shared scenario, close the old tabs and start fresh sessions. See the [handover](../docs/frontend-handover.md) and [API contract](../docs/api-contract.md).
 
+## Scenario Lab
+
+Open **Explore Scenario Lab** on the sign-in page or navigate directly to `http://localhost:5173/?lab=1`. This standalone workspace uses offline synthetic inputs and precomputed allocation results. See the [validation and reproduction guide](../docs/scenario-lab.md).
+
 ## Browser tests
 
 Run `npx playwright install chromium` once, then run `npm test`. Set `WARMRELAY_BROWSER_CHANNEL=msedge` (or `chrome`) to use an installed browser. The suite starts its own Vite server on port 5174 with synthetic configuration and intercepts AWS requests. Set `WARMRELAY_SCREENSHOTS` to an output directory to save the fixture review screenshots.
