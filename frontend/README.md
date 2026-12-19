@@ -13,6 +13,8 @@ Vite serves the app at [http://localhost:5173](http://localhost:5173). To check 
 
 Choose **Local fixtures** on the sign-in screen. Open separate tabs in the same browser profile and select Coordinator, Volunteer 1, and Volunteer 2. Each tab has its own identity and they share one synthetic scenario. Disable **Auto refresh** in the volunteer tabs to keep both views on the same open offer for a claim race. The coordinator can reset the browser fixture.
 
+For independent review, choose **Try the guided demo** on the sign-in screen or open [http://localhost:5173/?guide=1](http://localhost:5173/?guide=1). The eight-step walkthrough uses the existing fixture adapter with a private browser fixture key. It includes a genuine local claim race and a restartable replacement delivery. See the [judge walkthrough guide](../docs/judge-walkthrough.md).
+
 ## AWS Cognito
 
 Copy `.env.example` to `.env.local` if the local file is missing. It contains the public API and Cognito configuration. Choose **AWS Cognito** and enter privately shared demo credentials. Use separate browser profiles for the three AWS accounts. Coordinate live writes with Sidhesh before using the shared scenario.

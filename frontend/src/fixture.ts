@@ -64,13 +64,13 @@ function openFixtureStore() {
 }
 
 // A single read/write transaction serializes claims across tabs of the same browser profile.
-async function transact<T>(apply: (fixture: Fixture) => { result: T; update?: Fixture }): Promise<T> {
+async function transact<T>(fixtureKey: string, apply: (fixture: Fixture) => { result: T; update?: Fixture }): Promise<T> {
   try {
     const db = await openFixtureStore()
     return await new Promise<T>((resolve, reject) => {
       const transaction = db.transaction('scenario', 'readwrite')
       const store = transaction.objectStore('scenario')
-      const read = store.get('current')
+      const read = store.get(fixtureKey)
       let result: T
       let failure: unknown
       transaction.oncomplete = () => resolve(result)
@@ -81,7 +81,7 @@ async function transact<T>(apply: (fixture: Fixture) => { result: T; update?: Fi
           const fixture = stored ?? newFixture()
           const applied = apply(fixture)
           result = applied.result
-          if (!stored || applied.update) store.put(applied.update ?? fixture, 'current')
+          if (!stored || applied.update) store.put(applied.update ?? fixture, fixtureKey)
         } catch (error) {
           failure = error
           transaction.abort()
@@ -182,16 +182,16 @@ function act(fixture: Fixture, id: FixtureAccount, operation: Operation) {
   run.version += 1
 }
 
-export function fixtureRelay(id: FixtureAccount): Relay {
+export function fixtureRelay(id: FixtureAccount, fixtureKey = 'current'): Relay {
   return {
     source: 'fixture',
     async getState(signal) {
       signal.throwIfAborted()
-      return transact(fixture => ({ result: { board: boardFor(fixture, id), scope: fixture.generation } }))
+      return transact(fixtureKey, fixture => ({ result: { board: boardFor(fixture, id), scope: fixture.generation } }))
     },
     async send(operation, scope, signal) {
       signal.throwIfAborted()
-      return transact(fixture => {
+      return transact(fixtureKey, fixture => {
         signal.throwIfAborted()
         if (fixture.generation !== scope) throw new RelayError(409, 'FIXTURE_RESET')
         const receiptKey = id + ':' + operation.key
@@ -206,7 +206,7 @@ export function fixtureRelay(id: FixtureAccount): Relay {
         return { result: undefined, update: fixture }
       })
     },
-    resetFixture: id === 'coord-01' ? scope => transact(fixture => {
+    resetFixture: id === 'coord-01' ? scope => transact(fixtureKey, fixture => {
       if (scope !== fixture.generation) throw new RelayError(409, 'FIXTURE_RESET')
       return { result: undefined, update: newFixture() }
     }) : undefined,

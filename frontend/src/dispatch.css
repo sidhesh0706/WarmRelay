@@ -266,3 +266,9 @@ input[type=radio],input[type=checkbox],.auto-refresh { cursor: pointer; }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none!important; transition:none!important; }
 }
+.guide-entry { display:flex; align-items:center; gap:12px; background:#e4f1ed; border:1px solid #a9c7c0; color:#174451; border-radius:10px; padding:13px 14px; text-decoration:none; margin-bottom:20px; min-height:64px; }
+.guide-entry > span { flex:1; display:grid; gap:3px; }
+.guide-entry strong { font-size:.95rem; }
+.guide-entry small { font-size:.82rem; font-weight:500; line-height:1.35; }
+.guide-entry:hover { background:#dbece7; }
+.guide-fixture-link { text-decoration:underline; text-underline-offset:3px; }

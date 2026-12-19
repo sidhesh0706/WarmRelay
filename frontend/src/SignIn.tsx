@@ -61,6 +61,11 @@ export function SignIn({ message, onLive, onFixture }: SignInProps) {
 
     <section className="sign-in-panel" aria-labelledby="sign-in-title">
       <div className="sign-in-content">
+        <a className="guide-entry" href="?guide=1">
+          <FlaskConical size={22} aria-hidden="true"/>
+          <span><strong>Try the guided demo</strong><small>Explore the complete workflow without an account</small></span>
+          <ArrowRight size={19} aria-hidden="true"/>
+        </a>
         <h2 id="sign-in-title">{fixture ? 'Open a local fixture' : 'Sign in to WarmRelay'}</h2>
         <p className="intro">{fixture ? 'Practice with a synthetic scenario shared by tabs in this browser profile.' : 'Use your team account to coordinate or deliver blankets.'}</p>
         <div className="segmented mode-picker" role="group" aria-label="Sign-in mode">
