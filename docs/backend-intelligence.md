@@ -84,6 +84,8 @@ The script installs controlled fixtures in the existing fictional scenario, exer
 
 ## Adaptive shelter demand
 
+[Deployed verification and sanitized transaction evidence](adaptive-demand-verification.md) cover both live race outcomes and the hosted editor.
+
 The [coordinator API](api-contract.md#post-v1sheltersshelteriddemand-200) updates remaining need. The allocator runs on available stock and unallocated demand with OPEN holds temporarily ignored. It retains one matching offer per selected route with the correct bundle and ETA. This lets a higher priority request displace a competing offer even at another shelter. Reapplying retained holds yields the next publishable recommendation. No automatic dispatch occurs. Scenario Lab and the initial-fixture comparison stay fixed.
 
 The existing transaction writes the revised state and actor-scoped receipt together. A revision conflict reruns validation against fresh counters. If the claim wins, the edit must cover its incoming quantity. If the edit wins, an old claim for the affected offer fails on withdrawal or changed run version. Delivery reduces outstanding and advances the shelter version to prevent an older edit from restoring delivered demand. Cancellation returns the reservation to available stock and adds the same amount back to unallocated demand.

@@ -58,11 +58,21 @@ class LiveChecks:
         status, payload = result
         if status not in (200, 201):
             return
-        operation = "publish" if path == "/v1/runs" else f"{body['action']}:{path.split('/')[3]}"
+        if path.endswith("/demand"):
+            operation = "update-demand:" + path.split("/")[3]
+        else:
+            operation = "publish" if path == "/v1/runs" else f"{body['action']}:{path.split('/')[3]}"
         receipt_key = "OP#" + fingerprint([self.generation, actor, key])
         receipt = (actor, operation, fingerprint({"operation": operation, "body": body}), status, payload)
         if receipt_key in self.receipts:
             assert self.receipts[receipt_key] == receipt
+        if receipt_key not in self.receipts and path.endswith("/demand"):
+            shelter = payload["shelter"]
+            assert shelter["id"] == path.split("/")[3]
+            assert shelter["priority"] == body["priority"]
+            assert shelter["demandVersion"] == body["expectedVersion"] + 1
+            assert shelter["unallocated"] + shelter["incoming"] == body["outstanding"]
+            self.shelter_demand[shelter["id"]] = body["outstanding"] + shelter["delivered"]
         self.receipts[receipt_key] = receipt
 
     def write(self, actor, path, body, status=200, code=None, key=None):

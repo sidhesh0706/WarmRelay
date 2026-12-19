@@ -117,6 +117,10 @@ Both roles. No body or idempotency key. Return HTTP 200 with:
 
 Coordinator sees all hubs, shelters and run history. Recommendation is nullable and comparison always uses the initial fixture. Volunteers see this same envelope with `hubs: []`, `shelters: []`, `recommendation: null`, `comparison: null`, and only claimable OPEN offers plus their own assigned runs (including completed and cancelled history).
 
+### POST /v1/shelters/{shelterId}/demand
+
+The coordinator can edit outstanding blankets and urgency under Inventory & shelter demand. Include incoming quantities and exclude delivered blankets. Use the [versioned request contract](api-contract.md#post-v1sheltersshelteriddemand-200) and refresh the board after a save or conflict. See [hosted verification](adaptive-demand-verification.md).
+
 ### POST /v1/runs
 
 Coordinator only. Required headers are Authorization, Content-Type: application/json and Idempotency-Key: a UUID. The body contains exactly the currently recommended pair.

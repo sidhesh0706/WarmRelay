@@ -1,5 +1,7 @@
 # Integrated prototype verification
 
+**Latest release** [Adaptive demand on AWS and Amplify job 4](adaptive-demand-verification.md) includes both live claim race outcomes, browser acceptance and the restoration audit. Earlier checks follow.
+
 ## GitHub integration
 
 On December 19, 2026 (IST), PR #4 merged the tested frontend into main at commit `4b7da2b06c37dfe45733f3cad6552362ed715e72`. PR #1 previously merged the backend. PR #2 was closed in favor of the later frontend PR; PR #3 merged Suyash's forked frontend into the upstream feat/frontend branch. PR #4 integrated that branch into main. No backend application code changed in the frontend PR.
