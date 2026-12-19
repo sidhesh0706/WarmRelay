@@ -1,76 +1,90 @@
 # WarmRelay
 
-Winter relief coordination for collection points, shelters, and volunteer deliveries.
+**Winter relief logistics that prioritizes urgent shelter demand and keeps every delivery accountable when volunteers compete or plans change.**
 
-The prototype focuses on priority-based allocation, atomic AWS DynamoDB claims, and cancellation recovery for a synthetic ten-blanket shipment.
+Built for AWS × WeMakeDevs Winter Hacks 2026 by Sidhesh (backend and AWS) and Suyash (frontend and product experience). Verified technical release `eacc923`, deployed on AWS Amplify.
 
-- Sidhesh owns the Python backend, AWS infrastructure, and integration tests.
-- Suyash owns `frontend/`, the browser flow, and the demo recording.
-- Both work from the [API contract](docs/api-contract.md) and [frontend handover](docs/frontend-handover.md).
+## Try it in your browser
 
-AWS × WeMakeDevs Winter Hacks, December 17–20, 2026. Implementation started on December 17.
+**[Start the password-free guided walkthrough](https://main.d1ay6pr129wze4.amplifyapp.com/?guide=1)** · [Explore Scenario Lab](https://main.d1ay6pr129wze4.amplifyapp.com/?lab=1) · [Open WarmRelay](https://main.d1ay6pr129wze4.amplifyapp.com/)
 
-## Integrated prototype
+Follow a shortage, a contested volunteer claim, cancellation, replacement and delivery. The walkthrough and Scenario Lab use isolated fictional scenarios. Team-account sign-in connects to the genuine AWS environment.
 
-**Live demo:** [WarmRelay on AWS Amplify](https://main.d1ay6pr129wze4.amplifyapp.com). The frontend and backend are merged to main and the hosted AWS workflow is verified. See [prototype verification](docs/prototype-verification.md) for the local and genuine live browser results, including the final clean demo state. Try the [password-free guided judge walkthrough](https://main.d1ay6pr129wze4.amplifyapp.com/?guide=1) or the [offline Scenario Lab](https://main.d1ay6pr129wze4.amplifyapp.com/?lab=1). Both are isolated from shared AWS inventory. The guided walkthrough is the primary entry action. Scenario Lab opens on the 500-scenario evaluation, and the [final hosted screenshots](docs/prototype-verification.md#final-screenshots) show the judge and team-account experiences.
+![Hosted WarmRelay Scenario Lab showing the 500-scenario results](docs/final-preview/benchmark-desktop.png)
 
-**Offline evaluation.** In [500 seeded fictional scenarios](docs/scenario-lab.md#seeded-evaluation), priority proposed 6,100 urgent blankets versus 5,030 for FCFS, with 244 more summed travel minutes. Planning with volunteer limits saved 147 minutes versus truncating priority plans. The live AWS allocator and v1 API are unchanged.
+## The problem
 
-## Backend design
+Relief teams face scarce supplies, urgent deadlines and changing volunteer availability. An early request may displace critical demand, while competing claims and cancellations can strand supplies. WarmRelay addresses these challenges in three ways.
+
+- **Prioritize need.** Allocate feasible ten-blanket deliveries by urgency, intake deadline, then estimated travel.
+- **Coordinate safely.** Accept only one competing claim, reserve supplies atomically and replay successful requests idempotently.
+- **Recover from disruption.** Release reservations on pre-pickup cancellation so the coordinator can publish an eligible replacement.
+
+## Evidence from 500 scenarios
+
+We generated a reproducible synthetic dataset with balanced request arrival orders, five stock levels, five event types and four volunteer-availability bands.
+
+| Original seeded cases | Priority first | First come, first served |
+| --- | ---: | ---: |
+| Urgent blankets allocated | **6,100** | 5,030 |
+| Total blankets allocated | **7,790** | 7,740 |
+| Summed estimated travel | 16,249 min | 16,005 min |
+
+Priority allocates **21.3% more urgent blankets** for **1.5% additional estimated travel**. It wins on urgent coverage in 105 cases and ties in 395. FCFS uses less travel in 72 cases. After scripted conditions, urgent allocation is 5,360 vs 4,380.
+
+In Scenario Lab, the volunteer-constrained optimizer selects feasible route subsets within the number of eligible drivers. Compared with optimizing first and truncating the plan, it saves **147 estimated travel minutes** across nine original cases while preserving urgent and total allocation in every case.
+
+A separate Adaption pilot supplied 100 fictional inputs (61 accepted). The 366 request-order trials are six derived permutations of those 61 inputs. [Methodology, tradeoffs and reproducibility](docs/scenario-lab.md).
+
+## AWS architecture
 
 ```mermaid
 flowchart LR
-    Browser[Coordinator and volunteer browser] -->|Sign in| Cognito[Cognito user pool]
-    Browser -->|JWT + request| Gateway[API Gateway HTTP API]
-    Gateway --> Lambda[Python Lambda]
-    Lambda -->|Consistent read| Table[(DynamoDB)]
-    Lambda -->|Atomic state and receipt transaction| Table
-    Lambda --> Logs[CloudWatch Logs]
+    Amplify[AWS Amplify Hosting] --> UI[React / TypeScript browser]
+    UI -->|Sign in| Cognito[Amazon Cognito]
+    UI -->|Access token + request| Gateway[Amazon API Gateway HTTP API]
+    Cognito -.->|JWT validation| Gateway
+    Gateway --> Lambda[AWS Lambda / Python]
+    Lambda -->|Consistent read| Table[(Amazon DynamoDB)]
+    Lambda -->|Conditional transaction| Table
+    Lambda --> Logs[Amazon CloudWatch]
 ```
 
-The allocator plans a batch of ten-blanket offers across both hubs. It maximizes coverage in urgency and deadline order, then minimizes total travel. It can send a more distant hub to North when the nearer hub is the only one that can reach East in time. The coordinator receives the first choice through the existing API. The [allocation benchmark and transaction audit](docs/backend-intelligence.md) explain the tradeoffs, test cases, and limits.
+DynamoDB commits state and operation receipts in one conditional transaction. Revision and generation checks protect concurrent writes, and actor-scoped UUIDs enable safe retries. Cognito authenticates users and Lambda enforces roles. The live allocator handles urgency and deadlines. The isolated Lab adds volunteer constraints.
 
-The small scenario's inventory, demand, and runs form a single strongly consistent DynamoDB snapshot. Each mutation compares the snapshot revision and atomically writes the new snapshot plus an immutable operation receipt. Competing requests that lose the transaction re-read and re-evaluate the current snapshot. A receipt binds an operation key to its actor, request fingerprint, response, and revision. Real-time state is authoritative in DynamoDB. This aggregate is intentionally bounded to the demo, and a larger deployment would partition inventory and runs across independently contended records.
+![Hosted guided claim conflict and reservation result](docs/final-preview/guide-claim-race.png)
 
-## Local development and deployment
+## Verified engineering
 
-Requirements: Python 3.13, AWS CLI v2, SAM CLI, and an AWS profile with permissions to deploy the stack. The Lambda is a ZIP package, so Docker is optional for the build.
+| Evidence | Result |
+| --- | --- |
+| Genuine AWS claim contention | HTTP 200 and 409, one owner, ten blankets reserved |
+| Genuine AWS recovery | Cancel, replace, claim, deliver, all 16 original blankets accounted for |
+| Genuine AWS audit | 12 matching transaction receipts across two write fixtures |
+| Final release | 48 Python tests, seven Playwright tests, production build passed |
+| Optimizer verification | Independent route-mask oracle checked both policies on 2,355 snapshots and derived trials |
+| Hosted verification | Amplify job 3 succeeded, all 17 deployed files matched the production build, three Cognito accounts passed |
+
+The guided race uses a local browser fixture. Earlier authenticated integration tests verified actual DynamoDB transactions. Final hosted acceptance confirmed identical shared inventory before and after deployment.
+
+## Repository guide
+
+- [Full benchmark and dataset provenance](docs/scenario-lab.md)
+- [Allocation and genuine AWS transaction evidence](docs/backend-intelligence.md) · [Final prototype verification](docs/prototype-verification.md)
+- [Hosted screenshot gallery](docs/prototype-verification.md#final-screenshots) · [API contract](docs/api-contract.md)
+- [Local frontend setup](frontend/README.md) · [AWS setup and maintenance](docs/frontend-handover.md)
+
+Reproduce the benchmarks locally with Python 3.13 and Node.js 22. See [browser setup](frontend/README.md#browser-tests) before running the frontend suite.
 
 ```powershell
 python -m pip install -r backend/requirements.txt
-python -m unittest discover -s tests -v
 python -m scripts.benchmark
-sam validate --lint --region ap-south-1 --profile warmrelay
-sam build
-sam deploy --stack-name warmrelay-dev --region ap-south-1 --profile warmrelay --resolve-s3 --capabilities CAPABILITY_IAM
+python -m scripts.seeded_evaluation
+python -m unittest discover -s tests -v
+Set-Location frontend
+npm ci
+npm test
+npm run build
 ```
 
-Seed the synthetic state and create the three private Cognito demo accounts. Specify a credentials file outside the repository, in the operator's private user directory. The script prints the public API and Cognito app settings, while passwords stay in the local file.
-
-```powershell
-python -m scripts.setup_demo --credentials-file "$env:USERPROFILE\WarmRelay-private\demo-accounts.json"
-python -m scripts.check_live --credentials-file "$env:USERPROFILE\WarmRelay-private\demo-accounts.json"
-```
-
-The live check needs a freshly seeded scenario and uses three real Cognito sign-ins, a two-thread HTTP claim race, a replay, authorization failures, cancellation, and replacement delivery. Coordinate with any active demo users before resetting the scenario with `scripts.setup_demo --reset`. Reset rotates the scenario generation so old operation receipts cannot affect the fresh demo. User registration is administrator-only.
-
-For local browser integration use `http://localhost:5173` or `http://127.0.0.1:5173`; set the API base URL and Cognito public app settings in the frontend. Add the deployed frontend origin to the stack's `FrontendOrigins` parameter when hosting is ready.
-
-## Backend verification
-
-PR #1 allocation and concurrency improvements were deployed and verified on AWS on December 17. The authenticated suite observed duplicate publication and volunteer claim conflicts, concurrent idempotent replay, cancellation/pickup contention, two-hub deadline-aware allocation, stale-ETA rejection, and 12 matching DynamoDB receipts across the two write fixtures. The demo was restored to its initial state. See the [live AWS verification record and reproducible runner](docs/backend-intelligence.md#pr-1-review-and-live-aws-verification). The 900 repeated local transaction tests used a synchronized test double.
-
-### Original deployment verification
-
-The first live test ran on December 17 against the `warmrelay-dev` stack in Mumbai. This is synthetic demonstration data, with all counts below observed from the deployed API or the initial fixture.
-
-| Scenario | Observed result |
-| --- | --- |
-| Priority policy vs first-come-first-served | 10 vs 0 urgent blankets allocated; each allocated 10 total. Estimated travel was 18 vs 7 minutes. |
-| Concurrent claim | One HTTP 200 and one HTTP 409 `ALREADY_CLAIMED`; exactly 10 reserved. |
-| Replay, reused key, stale version, non-owner | The original successful result replayed; the three invalid writes were rejected. |
-| Cancellation | Hub 10 available, 0 reserved; original shelter 10 unallocated, 0 incoming. |
-| Replacement | Second volunteer delivered 10 blankets; 0 incoming remained and all 16 original blankets were accounted for. |
-| AWS evidence | Seven committed DynamoDB receipts (two publications, two claims, cancellation, pickup, delivery) and a CloudWatch `ALREADY_CLAIMED` event. |
-
-The demo state was reset after this initial verification. The immutable operation receipts remain available as evidence. Frontend browser integration and the final recording are separate milestones.
+**Scope.** WarmRelay is a bounded proof of concept with synthetic demand, stock, routes and deadlines. The evidence measures proposed allocations and estimated travel. Field data, larger networks, volunteer locations and multi-stop routes are future work.
