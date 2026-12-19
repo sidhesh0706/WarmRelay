@@ -178,9 +178,47 @@ def publish(state, hub_id, shelter_id, run_id):
     return run
 
 
+def update_demand(state, shelter_id, outstanding, priority, expected_version):
+    shelter = next((s for s in state["shelters"] if s["id"] == shelter_id), None)
+    if shelter is None:
+        raise ApiError(404, "SHELTER_NOT_FOUND", "Refresh the board and select an existing shelter.")
+    if shelter.get("demandVersion", 0) != expected_version:
+        raise ApiError(409, "DEMAND_STALE", "Demand changed. Refresh and review the latest figures.")
+    if outstanding < shelter["incoming"]:
+        raise ApiError(409, "DEMAND_COMMITTED", "Outstanding demand must cover all incoming blankets.")
+
+    shelter["unallocated"] = outstanding - shelter["incoming"]
+    shelter["priority"] = priority
+    shelter["demandVersion"] = expected_version + 1
+
+    # Physical counters already exclude committed trips. Replan without soft holds
+    # so a newly urgent destination can displace an unclaimed lower-priority trip.
+    plan = allocation_plan({**state, "runs": []})
+    routes = {(r["hubId"], r["shelterId"]): r["estimatedMinutes"] for r in plan}
+    withdrawn = []
+    for run in state["runs"]:
+        if run["status"] != "OPEN":
+            continue
+        pair = run["hub"]["id"], run["shelter"]["id"]
+        if (pair not in routes or run["quantity"] != BUNDLE_SIZE
+                or routes[pair] != run["estimatedMinutes"]):
+            withdrawn.append(run["id"])
+        else:
+            del routes[pair]
+            if pair[1] == shelter_id:
+                run["version"] += 1  # Require a fresh view of the edited request.
+    if withdrawn:
+        state.setdefault("withdrawnOfferIds", []).extend(withdrawn)
+        state["runs"] = [r for r in state["runs"] if r["id"] not in withdrawn]
+    return {"shelter": shelter, "withdrawnOfferIds": withdrawn,
+            "recommendation": recommend(state)}
+
+
 def apply_action(state, run_id, action, expected_version, actor):
     run = next((item for item in state["runs"] if item["id"] == run_id), None)
     if run is None:
+        if action == "CLAIM" and run_id in state.get("withdrawnOfferIds", ()):
+            raise ApiError(409, "RECOMMENDATION_STALE", "Offer withdrawn. Refresh to see current offers.")
         raise ApiError(404, "RUN_NOT_FOUND", "This run no longer exists.")
     if action == "CLAIM" and run["status"] in ("CLAIMED", "IN_TRANSIT", "DELIVERED") and run["assigneeUserId"] != actor:
         raise ApiError(409, "ALREADY_CLAIMED", "This run was already claimed.")
@@ -230,6 +268,8 @@ def apply_action(state, run_id, action, expected_version, actor):
             raise ApiError(409, "INSUFFICIENT_STOCK_OR_DEMAND", "The shelter allocation is no longer available.")
         shelter["incoming"] -= quantity
         shelter["delivered"] += quantity
+        # A completed trip reduces outstanding demand. Reject edits from older forms.
+        shelter["demandVersion"] = shelter.get("demandVersion", 0) + 1
 
     run["status"] = target
     run["version"] += 1

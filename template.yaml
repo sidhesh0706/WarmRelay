@@ -167,6 +167,13 @@ Resources:
             Path: /v1/runs
             Method: POST
             PayloadFormatVersion: '2.0'
+        UpdateDemand:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DispatchApi
+            Path: /v1/shelters/{shelterId}/demand
+            Method: POST
+            PayloadFormatVersion: '2.0'
         RunAction:
           Type: HttpApi
           Properties:

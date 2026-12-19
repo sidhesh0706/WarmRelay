@@ -29,6 +29,37 @@ Initial coordinator fixture:
 
 Coordinator sees all scenario hubs, shelters, and runs. `recommendation` is null without a feasible run. An OPEN offer uses planning capacity; the server excludes duplicate pairs from recommendations, and publishing a stale or duplicate pair returns 409. Publish leaves physical inventory unchanged until claim. Volunteers get the same keys, with empty hubs/shelters, null recommendation/comparison, and only claimable OPEN offers plus their own runs. Viewer IDs are derived from the authenticated actor. The comparison uses the same initial fixture for both policies. Market Shelter requested first, and CRITICAL/HIGH count as urgent.
 
+## POST /v1/shelters/{shelterId}/demand (200)
+
+Coordinator only. In the authenticated coordinator board, choose **Inventory & shelter demand → Edit demand**. Use the access token and UUID headers above. The guided demo and sandbox keep their fixed inputs.
+
+Example for `shelter-01` immediately after publishing `run-01` in the initial fixture. North still needs ten blankets but its urgency has fallen.
+
+```json
+{"outstanding":10,"priority":"STANDARD","expectedVersion":0}
+```
+
+```json
+{
+  "shelter": {
+    "id":"shelter-01","name":"North Night Shelter","priority":"STANDARD",
+    "unallocated":10,"incoming":0,"delivered":0,"demandVersion":1,
+    "intakeCutoffAt":"2026-12-19T14:30:00Z"
+  },
+  "withdrawnOfferIds":["run-01"],
+  "recommendation":{
+    "hubId":"hub-01","shelterId":"shelter-03","quantity":10,"estimatedMinutes":13,
+    "reason":"East Community Shelter has the highest urgency among feasible destinations."
+  }
+}
+```
+
+- Send exactly these three fields. `outstanding` is an absolute whole blanket count from 0 through 10,000. Include all incoming trips and exclude delivered blankets. With 10 incoming, entering 17 leaves 7 unallocated. Only full bundles of 10 can be offered. Use `CRITICAL`, `HIGH` or `STANDARD`.
+- Capture `expectedVersion = shelter.demandVersion ?? 0` when opening the form (nonnegative safe integer). Every accepted save and completed delivery increments this optional shelter field. Claims, pickups and cancellations preserve the outstanding total. Keep the original version during polling.
+- Saving recalculates the network plan. Only OPEN offers can be withdrawn. The response lists IDs withdrawn by this save. A retained OPEN offer at the edited shelter gets a new run version. The next recommendation can be null. Publishing remains a separate action.
+- Refresh `GET /v1/state` after success or conflict. A same-key replay returns the original receipt, which can be older than the board. Use a fresh UUID for any revised submission.
+- Expect 400 for invalid fields, 401 for invalid authentication and 403 for volunteers. For 404 `SHELTER_NOT_FOUND`, reload the shelter list. For 409 `DEMAND_STALE`, review current demand before resubmitting. For 409 `DEMAND_COMMITTED`, raise the total to at least incoming. A volunteer claiming a withdrawn offer gets 409 `RECOMMENDATION_STALE`. An outdated claim on a retained offer gets 409 `STALE_VERSION`. Review the refreshed list before claiming again.
+
 ## POST /v1/runs (201)
 
 Coordinator only. Body `{"hubId":"hub-01","shelterId":"shelter-01"}`. Return `409 RECOMMENDATION_STALE` if that pair is no longer the current feasible recommendation. Publication creates an offer; a successful claim reserves the stock and demand.
@@ -64,8 +95,8 @@ A claim on an offer already claimed by another volunteer returns `409 ALREADY_CL
 - 400 INVALID_REQUEST
 - 401 UNAUTHENTICATED
 - 403 FORBIDDEN
-- 404 RUN_NOT_FOUND
-- 409 ALREADY_CLAIMED, STALE_VERSION, INVALID_TRANSITION, INSUFFICIENT_STOCK_OR_DEMAND, RECOMMENDATION_STALE, IDEMPOTENCY_KEY_REUSED
+- 404 SHELTER_NOT_FOUND, RUN_NOT_FOUND
+- 409 DEMAND_STALE, DEMAND_COMMITTED, ALREADY_CLAIMED, STALE_VERSION, INVALID_TRANSITION, INSUFFICIENT_STOCK_OR_DEMAND, RECOMMENDATION_STALE, IDEMPOTENCY_KEY_REUSED
 - 429 gateway throttling (native gateway response); retry with bounded backoff using the same key and body.
 - 500 INTERNAL_ERROR or 503 SERVICE_UNAVAILABLE; retry uncertain mutations using the same operation key and body. Gateway errors may have a native response body or no application error code.
 - Network/timeout errors may leave a write outcome uncertain. Retain the exact body and UUID until the outcome is established. New actions use new keys.

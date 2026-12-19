@@ -2,7 +2,7 @@ export type Role = 'COORDINATOR' | 'VOLUNTEER'
 export type Priority = 'CRITICAL' | 'HIGH' | 'STANDARD'
 export type RunStatus = 'OPEN' | 'CLAIMED' | 'IN_TRANSIT' | 'CANCELLED' | 'DELIVERED'
 export type Action = 'CLAIM' | 'CANCEL' | 'PICK_UP' | 'DELIVER'
-export type OperationKind = 'PUBLISH' | Action
+export type OperationKind = 'PUBLISH' | 'DEMAND' | Action
 
 export interface Viewer {
   userId: string
@@ -20,6 +20,7 @@ export interface Hub extends Place {
 }
 
 export interface Shelter extends Place {
+  demandVersion?: number
   priority: Priority
   unallocated: number
   incoming: number
@@ -71,7 +72,7 @@ export interface BoardSnapshot {
   scope: string
 }
 
-type RunPath = '/v1/runs' | `/v1/runs/${string}/actions`
+type RunPath = `/v1/shelters/${string}/demand` | '/v1/runs' | `/v1/runs/${string}/actions`
 
 export interface Operation {
   readonly key: string
@@ -91,6 +92,15 @@ export function publishOperation({ hubId, shelterId }: Recommendation): Operatio
   return { key: crypto.randomUUID(), path: '/v1/runs', body: JSON.stringify({ hubId, shelterId }), kind: 'PUBLISH' }
 }
 
+export function demandOperation(shelter: Shelter, outstanding: number, priority: Priority): Operation {
+  return {
+    kind: 'DEMAND',
+    key: crypto.randomUUID(),
+    path: `/v1/shelters/${encodeURIComponent(shelter.id)}/demand`,
+    body: JSON.stringify({ outstanding, priority, expectedVersion: shelter.demandVersion ?? 0 }),
+  }
+}
+
 export function actionOperation(run: Run, action: Action): Operation {
   return {
     key: crypto.randomUUID(),
@@ -107,6 +117,7 @@ export class RelayError extends Error {
 }
 
 export const operationLabels: Record<OperationKind, string> = {
+  DEMAND: 'Update demand',
   PUBLISH: 'Publish offer',
   CLAIM: 'Claim delivery',
   CANCEL: 'Cancel delivery',
@@ -115,6 +126,9 @@ export const operationLabels: Record<OperationKind, string> = {
 }
 
 const errorMessages: Record<string, string> = {
+  DEMAND_COMMITTED: 'Include all incoming blankets in outstanding demand. Review the refreshed board.',
+  DEMAND_STALE: 'Another edit or delivery changed demand. Reopen the editor to review the current figures.',
+  SHELTER_NOT_FOUND: 'Shelter unavailable. Refresh and choose another shelter.',
   INVALID_RESPONSE: 'WarmRelay returned unexpected data. Try refreshing the board.',
   INVALID_REQUEST: 'This request could not be accepted. Refresh the board before trying again.',
   ALREADY_CLAIMED: 'Another volunteer claimed this delivery first.',

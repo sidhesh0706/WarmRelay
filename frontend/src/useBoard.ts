@@ -11,6 +11,7 @@ export interface Notice {
 }
 
 const successTitles: Record<OperationKind, string> = {
+  DEMAND: 'Demand updated and open offers reviewed',
   PUBLISH: 'Delivery offer published',
   CLAIM: 'Delivery claimed',
   CANCEL: 'Delivery cancelled',

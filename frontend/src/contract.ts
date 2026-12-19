@@ -27,6 +27,7 @@ function isHub(value: unknown) {
 function isShelter(value: unknown) {
   return isPlace(value)
     && (value.priority === 'STANDARD' || value.priority === 'HIGH' || value.priority === 'CRITICAL')
+    && (value.demandVersion === undefined || isCount(value.demandVersion))
     && isCount(value.unallocated) && isCount(value.incoming) && isCount(value.delivered)
     && typeof value.intakeCutoffAt === 'string' && Number.isFinite(Date.parse(value.intakeCutoffAt))
 }
@@ -52,6 +53,12 @@ export function isRun(value: unknown): value is Run {
     && (value.status === 'OPEN' ? value.assigneeUserId === null
       : (value.status === 'CLAIMED' || value.status === 'IN_TRANSIT' || value.status === 'CANCELLED' || value.status === 'DELIVERED')
         && hasText(value.assigneeUserId))
+}
+
+export function isDemandResult(value: unknown) {
+  return isRecord(value) && isShelter(value.shelter)
+    && Array.isArray(value.withdrawnOfferIds) && value.withdrawnOfferIds.every(hasText)
+    && (value.recommendation === null || isRecommendation(value.recommendation))
 }
 
 export function isBoard(value: unknown): value is Board {

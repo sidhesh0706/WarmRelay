@@ -9,7 +9,7 @@ from decimal import Decimal
 from functools import lru_cache
 from uuid import UUID, uuid4
 
-from .domain import ApiError, apply_action, board, publish
+from .domain import PRIORITY, ApiError, apply_action, board, publish, update_demand
 
 LOGGER = logging.getLogger(__name__)
 LOGGER.setLevel(logging.INFO)
@@ -81,6 +81,26 @@ def handle(event, repository):
         if method == "GET" and path == "/v1/state":
             operation = "state"
             result = response(200, board(repository.read(), actor, role))
+        elif method == "POST" and re.fullmatch(r"/v1/shelters/[^/]+/demand", path):
+            require_role(role, "COORDINATOR")
+            operation = "update-demand"
+            shelter_id = path.split("/")[3]
+            body, key = request_body(event)
+            outstanding = body.get("outstanding")
+            priority = body.get("priority")
+            version = body.get("expectedVersion")
+            if (set(body) != {"outstanding", "priority", "expectedVersion"}
+                    or type(outstanding) is not int or not 0 <= outstanding <= 10000
+                    or not isinstance(priority, str) or priority not in PRIORITY
+                    or type(version) is not int or not 0 <= version <= 2**53 - 1):
+                raise ApiError(400, "INVALID_REQUEST",
+                               "Provide 0-10000 whole blankets, CRITICAL/HIGH/STANDARD and a nonnegative version.")
+
+            def transition(state):
+                return 200, update_demand(state, shelter_id, outstanding, priority, version)
+
+            status, payload = repository.mutate(actor, key, f"{operation}:{shelter_id}", body, transition)
+            result = response(status, payload)
         elif method == "POST" and path == "/v1/runs":
             operation = "publish"
             require_role(role, "COORDINATOR")
