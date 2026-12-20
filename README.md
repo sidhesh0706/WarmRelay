@@ -4,7 +4,7 @@
 
 Built for AWS × WeMakeDevs Winter Hacks 2026 by Sidhesh Panda and Suyash Kumar.
 
-[**Live application**](https://main.d1ay6pr129wze4.amplifyapp.com/) · [**Guided demo**](https://main.d1ay6pr129wze4.amplifyapp.com/?guide=1) · [**Scenario Lab**](https://main.d1ay6pr129wze4.amplifyapp.com/?lab=1) · [**Verified AWS evidence**](docs/adaptive-demand-verification.md)
+[**Live application**](https://main.d1ay6pr129wze4.amplifyapp.com/) · [**Guided demo**](https://main.d1ay6pr129wze4.amplifyapp.com/?guide=1) · [**Scenario Lab**](https://main.d1ay6pr129wze4.amplifyapp.com/?lab=1) · [**Verified AWS evidence**](docs/adaptive-demand-verification.md) · [**Demo video**](https://youtu.be/e4bL3H8PRMg)
 
 ![WarmRelay landing page with guided demo, Scenario Lab and AWS workspace sign-in](docs/final-preview/entry-desktop.png)
 

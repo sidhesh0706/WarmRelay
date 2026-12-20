@@ -42,6 +42,6 @@ Judges can explore the public password-free guided workflow, benchmark and recor
 | Architecture | [Design and transaction details](https://github.com/sidhesh0706/WarmRelay/blob/main/docs/architecture.md) |
 | Methodology | [Scenario Lab evaluation](https://github.com/sidhesh0706/WarmRelay/blob/main/docs/scenario-lab.md) |
 | Team, AI disclosure and licenses | [Credits](https://github.com/sidhesh0706/WarmRelay/blob/main/docs/credits.md) |
-| YouTube demo | Awaiting the team's final public or unlisted upload. |
+| YouTube demo | [WarmRelay - Winter Hacks 2026](https://youtu.be/e4bL3H8PRMg) |
 
 The [official rules](https://www.wemakedevs.org/aws/winter/rules) require a public repository, a short writeup and a YouTube demo under three minutes. According to the [event schedule](https://www.wemakedevs.org/aws/winter), submit by the end of 20 December 2026 (IST). The public rules give no numeric writeup limit. Check the authenticated form for any field limit. Follow the [submission checklist](submission-checklist.md) and [recording narrative](submission-narrative.md).

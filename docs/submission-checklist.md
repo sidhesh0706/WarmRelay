@@ -18,6 +18,7 @@
 ## Captain's final actions
 
 - [ ] Record the [2:50 script](submission-narrative.md). Keep AWS usage, recorded evidence, user impact and the working flows visible. Check readability and audio at normal speed. Hide passwords, tokens and private account details.
-- [ ] Upload to YouTube as public or unlisted. Verify final runtime below 3:00 and play the entire video signed out. No video URL was available at release.
+- [x] [YouTube demo uploaded](https://youtu.be/e4bL3H8PRMg). Verified title, signed-out playback start and duration of 2:58.
+- [ ] Play the full uploaded video signed out and confirm narration is clear before submitting.
 - [ ] Open the official Winter Hacks form through the event account. Check both teammates are listed. Paste the repository, YouTube URL and complete short writeup including AI disclosure. Add hosted links if the form permits. Verify every pasted URL signed out before submitting.
 - [ ] Submit once before the cutoff. Save the confirmation, submission ID and final URLs. Keep the repo and video accessible during judging. Do not publish team credentials.
