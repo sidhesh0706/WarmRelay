@@ -2,9 +2,9 @@
 
 ## Individual contributions
 
-**Sidhesh · sidhesh0706** designed the API and priority allocator, implemented Cognito role checks, conditional DynamoDB transactions, retry receipts, cancellation and adaptive demand updates. He deployed the SAM stack and Amplify frontend, built the deterministic 500-case evaluation and volunteer-capacity optimizer, and ran local and live verification. Examples include commits `f0af0aa` (adaptive demand), `26dd8b2` (forced race orders) and `d4b586d` (AWS acceptance).
+**Sidhesh Panda · sidhesh0706** designed the API and priority allocator, implemented Cognito role checks, conditional DynamoDB transactions, retry receipts, cancellation and adaptive demand updates. He deployed the SAM stack and Amplify frontend, built the deterministic 500-case evaluation and volunteer-capacity optimizer, and ran local and live verification. Examples include commits `f0af0aa` (adaptive demand), `26dd8b2` (forced race orders) and `d4b586d` (AWS acceptance).
 
-**Suyash · suyashkumar102** built the React dispatch network, Cognito-connected role boards and sandbox, refined mobile handoffs, built the Scenario Lab and offline evaluator, integrated the validated pilot and order trials, and built the guided walkthrough. PR #10 added demand previews, observed dispatch activity, role-specific conflict feedback and the public recorded race panel. Examples include `8a63c5d`, `a5b28a9`, `6ae55ba`, `7d128df` and `9916a1a`.
+**Suyash Kumar · suyashkumar102** built the React dispatch network, Cognito-connected role boards and sandbox, refined mobile handoffs, built the Scenario Lab and offline evaluator, integrated the validated pilot and order trials, and built the guided walkthrough. PR #10 added demand previews, observed dispatch activity, role-specific conflict feedback and the public recorded race panel. Examples include `8a63c5d`, `a5b28a9`, `6ae55ba`, `7d128df` and `9916a1a`.
 
 The team shared integration and testing across the [API contract](api-contract.md). Sidhesh implemented the first editor and backend operation in PR #9. Suyash extended the editor and explained the results in PR #10.
 

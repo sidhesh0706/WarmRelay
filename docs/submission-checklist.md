@@ -6,7 +6,7 @@
 
 - [x] [Public repository](https://github.com/sidhesh0706/WarmRelay) with commit history beginning December 17 at 09:14 IST, after the start. Application frozen at `a3fdcdb`. No further feature changes planned.
 - [x] [Hosted prototype](https://main.d1ay6pr129wze4.amplifyapp.com/) with public recorded evidence, [guided walkthrough](https://main.d1ay6pr129wze4.amplifyapp.com/?guide=1) and [Scenario Lab](https://main.d1ay6pr129wze4.amplifyapp.com/?lab=1).
-- [x] [Short writeup](submission-narrative.md#submission-writeup) includes the problem, solution, AWS services, individual contributions and AI disclosure. Include the [credits](credits.md) link with the writeup.
+- [x] [Short writeup](final-submission.md#b-official-submission-writeup) includes the problem, solution, AWS services, individual contributions and AI disclosure. Include the [credits](credits.md) link with the writeup.
 - [x] [Recorded AWS evidence](adaptive-demand-verification.md#live-contention), [architecture](architecture.md), [hosted checks](prototype-verification.md) and [benchmark methodology](scenario-lab.md).
 
 ## Both students must confirm
